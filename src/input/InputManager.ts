@@ -9,16 +9,21 @@ export interface InputFrame {
 }
 export class InputManager {
   private keys = new Map<string, Action>();
-  private edges = new Set<Action>();
+  private edges = new Map<Action, string>();
   private held(action: Action) {
     return [...this.keys.values()].includes(action);
   }
   down(code: string, action: Action) {
-    if (!this.held(action)) this.edges.add(action);
+    if (!this.held(action)) this.edges.set(action, code);
     this.keys.set(code, action);
   }
   up(code: string) {
     this.keys.delete(code);
+  }
+  cancel(code: string) {
+    this.up(code);
+    for (const [action, source] of this.edges)
+      if (source === code) this.edges.delete(action);
   }
   clear() {
     this.keys.clear();

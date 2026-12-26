@@ -1,6 +1,7 @@
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import * as T from "three";
 import { CameraController } from "./CameraController";
+import { MorningScene } from "./MorningScene";
 import { level } from "../levels/testLevel";
 import type { Game } from "../core/Game";
 const cream = 0xffefd0,
@@ -18,7 +19,10 @@ export class GameRenderer {
   private paints = new Map<number, T.MeshStandardMaterial>();
   private shadow: T.Mesh;
   private shoes: T.Mesh[] = [];
-  private shape(
+  private townGroup = new T.Group();
+  private practice = new T.Group();
+  private morning = new MorningScene(this.shape.bind(this));
+  shape(
     parent: T.Object3D,
     color: number,
     x: number,
@@ -48,6 +52,8 @@ export class GameRenderer {
     sun.position.set(-5, 9, 6);
     scene.add(new T.AmbientLight(0xfff3e9, 1.65), sun, this.hero);
     this.town();
+    this.batchScenery(this.townGroup);
+    scene.add(this.townGroup, this.morning, this.practice);
     for (const { x, y, w, h } of level.platforms) {
       this.shape(scene, 0x874733, x + w / 2, y + h / 2, -0.1, w, h, 2);
       for (let row = 0; row < 6 && h > 1; row++) {
@@ -85,7 +91,7 @@ export class GameRenderer {
     this.shape(scene, brass, goal, 1, -0.5, 0.14, 4, 0.14);
     this.shape(scene, green, goal, 2, -0.5, 2, 1.5, 0.2);
     this.cup(goal, 2, -0.34);
-    this.batchScenery();
+    this.batchScenery(this.practice);
     this.barista();
     this.shadow = this.shape(scene, brown, 0, 0, 0, 0.91, 0.03, 0.56, true);
     document.body.prepend(this.renderer.domElement);
@@ -93,7 +99,7 @@ export class GameRenderer {
     window.addEventListener("resize", this.resize);
   }
   // The town never moves. Batch by paint to avoid one draw call per brick.
-  private batchScenery() {
+  private batchScenery(parent: T.Group) {
     const batches = new Map<T.Material, T.BufferGeometry[]>();
     for (const object of [...this.scene.children]) {
       if (!(object instanceof T.Mesh)) continue;
@@ -105,7 +111,7 @@ export class GameRenderer {
     }
     for (const [paint, pieces] of batches) {
       const geometry = mergeGeometries(pieces);
-      this.scene.add(new T.Mesh(geometry, paint));
+      parent.add(new T.Mesh(geometry, paint));
       pieces.forEach((g) => g.dispose());
     }
   }
@@ -223,19 +229,26 @@ export class GameRenderer {
             : 0)),
     );
     let floor = -Infinity;
-    for (const b of level.platforms)
+    for (const b of game.world.level.platforms)
       if (x >= b.x && x <= b.x + b.w && b.y + b.h <= y)
         floor = Math.max(floor, b.y + b.h);
     this.shadow.visible = Number.isFinite(floor);
     if (this.shadow.visible) this.shadow.position.set(x, floor + 0.015, 0);
     this.camera.follow(x, y);
+    this.practice.visible = game.world.level === level;
+    this.morning.visible = !this.practice.visible;
+    this.townGroup.position.x = Math.floor(x / 24) * 24;
+    if (this.morning.visible) {
+      this.morning.update(game, x, y);
+      this.camera.position.y = 4 + Math.max(-2, y) * 0.84;
+    }
     if (game.state === "MAIN_MENU")
       this.camera.position.x = -this.camera.right * 0.35;
     this.renderer.render(this.scene, this.camera);
   }
   dispose() {
     window.removeEventListener("resize", this.resize);
-    for (const mesh of this.scene.children)
+    for (const mesh of [...this.townGroup.children, ...this.practice.children])
       if (mesh instanceof T.Mesh && mesh !== this.shadow)
         mesh.geometry.dispose();
     this.cube.dispose();

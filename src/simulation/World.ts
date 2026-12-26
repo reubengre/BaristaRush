@@ -1,7 +1,8 @@
+import { Entities } from "../systems/EntitySystem";
 import { physics as c, dt } from "../config/physics";
 import type { InputFrame } from "../input/InputManager";
-import type { LevelDefinition, Point } from "../levels/testLevel";
-import { collide, overlaps } from "./Collision";
+import type { LevelDefinition, Point } from "../levels/LevelDefinition";
+import { collide } from "./Collision";
 type Movement =
   "Grounded" | "Jumping" | "Falling" | "SpinJump" | "ButtStomp" | "Dead";
 export class Player {
@@ -10,6 +11,8 @@ export class Player {
   velocity = { x: 0, y: 0 };
   facing: 1 | -1 = 1;
   tier: 1 | 2 | 3 = 1;
+  espresso = 0;
+  immunity = 0;
   grounded = true;
   movement: Movement = "Grounded";
   coyote = 0;
@@ -29,7 +32,7 @@ function launch(p: Player) {
   p.cut = false;
   p.coyote = p.buffer = 0;
 }
-function move(p: Player, i: InputFrame, level: LevelDefinition) {
+function move(p: Player, i: InputFrame, entities: Entities) {
   const v = p.velocity;
   p.previous = { ...p.position };
   if (i.stomp && !p.grounded && p.movement !== "ButtStomp") {
@@ -43,7 +46,8 @@ function move(p: Player, i: InputFrame, level: LevelDefinition) {
     if (p.delay) p.delay--;
   } else {
     if (i.move) p.facing = i.move > 0 ? 1 : -1;
-    const target = i.move * (i.sprint ? c.sprint : c.walk);
+    const target =
+      i.move * (i.sprint ? c.sprint : c.walk) * (p.espresso ? c.boost : 1);
     const change =
       (p.grounded ? (i.move ? c.groundAccel : c.brake) : c.airAccel) * dt;
     v.x += Math.max(-change, Math.min(change, target - v.x));
@@ -61,7 +65,8 @@ function move(p: Player, i: InputFrame, level: LevelDefinition) {
     v.y = Math.max(-c.maxFall, v.y - gravity * dt);
   }
   const supported = p.grounded;
-  p.grounded = collide(p.position, v, level.platforms);
+  p.grounded = collide(p.position, v, entities.level.platforms);
+  entities.land(p, i.held);
   if (p.grounded) {
     p.movement = "Grounded";
     p.coyote = 0;
@@ -76,17 +81,21 @@ function move(p: Player, i: InputFrame, level: LevelDefinition) {
 export class World {
   tick = 0;
   player: Player;
+  entities: Entities;
   constructor(readonly level: LevelDefinition) {
     this.player = new Player(level.spawn);
+    this.entities = new Entities(level);
   }
   step(input: InputFrame) {
+    if (this.entities.result || this.player.movement === "Dead") return;
     this.tick++;
     const p = this.player;
-    move(p, input, this.level);
+    move(p, input, this.entities);
+    this.entities.advance(p);
     if (p.position.y <= this.level.deathY) {
       p.movement = "Dead";
       return "DEAD";
     }
-    if (overlaps(p.position, this.level.goal)) return "LEVEL_COMPLETE";
+    return this.entities.contacts(p, this.tick);
   }
 }
