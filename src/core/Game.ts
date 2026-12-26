@@ -1,4 +1,5 @@
-import { World } from "../simulation/World";
+import { Player, World } from "../simulation/World";
+import type { LevelDefinition } from "../levels/LevelDefinition";
 import { level } from "../levels/testLevel";
 import { Clock } from "./GameLoop";
 import { InputManager } from "../input/InputManager";
@@ -7,9 +8,9 @@ const allowed = {
   MAIN_MENU: ["LEVEL_LOADING"],
   LEVEL_LOADING: ["PLAYING", "MAIN_MENU"],
   PLAYING: ["PAUSED", "DEAD", "LEVEL_COMPLETE", "LEVEL_LOADING"],
-  PAUSED: ["PLAYING", "LEVEL_LOADING"],
-  DEAD: ["LEVEL_LOADING"],
-  LEVEL_COMPLETE: ["LEVEL_LOADING"],
+  PAUSED: ["PLAYING", "LEVEL_LOADING", "MAIN_MENU"],
+  DEAD: ["LEVEL_LOADING", "MAIN_MENU"],
+  LEVEL_COMPLETE: ["LEVEL_LOADING", "MAIN_MENU"],
 } as const;
 export type State = keyof typeof allowed;
 export class StateMachine {
@@ -35,10 +36,29 @@ export class Game {
   constructor() {
     this.machine.transition("MAIN_MENU");
   }
-  restart() {
-    this.machine.transition("LEVEL_LOADING");
+  menu() {
+    this.machine.transition("MAIN_MENU");
     this.input.clear();
     this.world = new World(level);
+    this.alpha = 0;
+  }
+  retry() {
+    if (this.state !== "DEAD") return;
+    const { checkpoint } = this.world.level;
+    if (!checkpoint || !this.world.entities.checkpoint) {
+      this.restart();
+      return;
+    }
+    this.machine.transition("LEVEL_LOADING");
+    this.world.player = new Player(checkpoint.spawn);
+    this.input.clear();
+    this.alpha = 0;
+    this.machine.transition("PLAYING");
+  }
+  restart(selected: LevelDefinition = this.world.level) {
+    this.machine.transition("LEVEL_LOADING");
+    this.input.clear();
+    this.world = new World(selected);
     this.clock = new Clock();
     this.alpha = 0;
     this.machine.transition("PLAYING");

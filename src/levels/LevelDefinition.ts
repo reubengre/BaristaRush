@@ -1,0 +1,31 @@
+export type Point = { x: number; y: number };
+export type Rect = Point & { id: string; w: number; h: number };
+export type Act = 1 | 2 | 3;
+export type Enemy = Rect & {
+  type: "mug";
+  patrolMinX: number;
+  patrolMaxX: number;
+  speed: number;
+};
+export type Pickup = Rect & { act: Act; kind: "bean" | "golden_cup" };
+export type PowerUp = Rect & {
+  kind: "double_espresso" | "whipped_cream_shield";
+};
+export interface LevelDefinition {
+  id: string;
+  version: number;
+  spawn: Point;
+  deathY: number;
+  platforms: Rect[];
+  goal: Rect;
+  acts: { act: Act; name: string; x: number }[];
+  roofs: Rect[];
+  awnings: (Rect & { impulse: number })[];
+  enemies: Enemy[];
+  hazards: (Rect & { type: "spill" | "steam" | "sign" })[];
+  collectibles: Pickup[];
+  powerUps: PowerUp[];
+  checkpoint?: Rect & { spawn: Point };
+  grate?: Rect;
+  secretExit?: Rect;
+}

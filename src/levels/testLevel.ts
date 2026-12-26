@@ -1,14 +1,12 @@
-export type Point = { x: number; y: number };
-export type Rect = Point & { id: string; w: number; h: number };
-export interface LevelDefinition {
-  id: string;
-  version: number;
-  spawn: Point;
-  deathY: number;
-  platforms: Rect[];
-  goal: Rect;
-}
+import type { LevelDefinition } from "./LevelDefinition";
 export const level: LevelDefinition = {
+  acts: [],
+  roofs: [],
+  awnings: [],
+  enemies: [],
+  hazards: [],
+  collectibles: [],
+  powerUps: [],
   id: "dev-test-01",
   version: 1,
   spawn: { x: 0, y: 0 },

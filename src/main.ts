@@ -1,3 +1,4 @@
+import { GamepadInput } from "./input/GamepadInput";
 import "./ui/main.css";
 import { Game } from "./core/Game";
 import { GameLoop } from "./core/GameLoop";
@@ -7,9 +8,15 @@ import { GameUI } from "./ui/GameUI";
 
 const events = new AbortController();
 const game = new Game();
+const controller = new GamepadInput();
 const view = new GameRenderer();
 const loop = new GameLoop((ms) => {
-  game.frame(ms);
+  const stateBeforePoll = game.state;
+  const previousWorld = game.world;
+  controller.poll(game, controller.current(), reset);
+  game.frame(
+    game.state === stateBeforePoll && game.world === previousWorld ? ms : 0,
+  );
   view.draw(game);
   ui.draw(game, ms);
 });

@@ -8,12 +8,24 @@
   </head>
   <body>
     <time hidden></time>
+    <aside hidden>
+      <span></span> <i></i><i></i><i></i><span id="buff"></span
+      ><progress hidden aria-label="Double Espresso remaining"></progress>
+    </aside>
+    <button id="pause" hidden aria-label="Pause">❚❚</button>
+    <nav hidden></nav>
     <main>
       <article>
         <small>★ &nbsp; THE GREAT DECAF LOCKOUT &nbsp; ★</small>
         <h1>Barista <em>Rush</em></h1>
+        <div id="results" hidden></div>
         <button id="play">Start run &nbsp; ➜</button>
         <button hidden id="restart">Restart</button>
+        <button id="menu" hidden>Main menu</button>
+        <div id="options">
+          <button id="practice">Practice course</button
+          ><label><input type="checkbox" id="touch" /> Touch controls</label>
+        </div>
         <section>
           <div><b>Move</b> A D / ← →</div>
           <div><b>Sprint</b> Shift</div>
@@ -22,8 +34,12 @@
           <div><b>Butt-stomp</b> S / ↓</div>
           <div><b>Pause</b> Esc</div>
           <div><b>Restart</b> R</div>
-          <div><b>Goal</b> Cup sign</div>
+          <div><b>Goal</b> Bell</div>
         </section>
+        <p id="tip">
+          Hold jump on stripes for a higher bounce.<br />Stomp the green hatch
+          for a secret exit.
+        </p>
       </article>
     </main>
     <pre hidden></pre>

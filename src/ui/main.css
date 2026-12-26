@@ -124,3 +124,144 @@ pre {
     gap: 3px;
   }
 }
+#options,
+#tip,
+#results {
+  font-size: 14px;
+  margin: 14px 0 0;
+}
+#practice,
+#menu {
+  background: none;
+  color: #164d41;
+  font-size: 14px;
+  box-shadow: none;
+  padding: 8px 12px;
+}
+#results {
+  line-height: 1.8;
+  margin: 15px;
+  color: #854116;
+}
+strong {
+  display: block;
+  font-size: 32px;
+  color: #104e40;
+}
+aside,
+#pause,
+nav {
+  position: fixed;
+  z-index: 2;
+}
+aside,
+time,
+#pause {
+  top: 10px;
+  background: #103d34ed;
+  color: #fff4d8;
+  border-radius: 22px;
+  padding: 9px 14px;
+  font: bold clamp(11px, 2vw, 16px) system-ui;
+}
+aside {
+  left: 10px;
+  max-width: 58%;
+}
+progress {
+  width: 65px;
+  accent-color: orange;
+}
+time {
+  right: 60px;
+}
+#pause {
+  right: 6px;
+  margin: 0;
+}
+pre {
+  top: 62px;
+}
+nav {
+  bottom: 4vh;
+  left: 2vw;
+  right: 2vw;
+  display: flex;
+  touch-action: none;
+  user-select: none;
+  pointer-events: none;
+}
+nav button {
+  width: clamp(45px, 10vw, 76px);
+  height: clamp(45px, 10vw, 76px);
+  padding: 0;
+  border-radius: 50%;
+  background: #104e40c9;
+  border: 2px solid #fff4d8;
+  pointer-events: auto;
+  touch-action: none;
+  font-size: clamp(12px, 2vw, 18px);
+}
+nav button:nth-child(3) {
+  margin-left: auto;
+}
+nav button:last-child,
+nav button:active {
+  background: #bd4718;
+}
+@media (max-height: 510px) {
+  #options,
+  #tip {
+    margin: 5px 0;
+    font-size: 11px;
+  }
+  article {
+    padding: 10px;
+  }
+  button {
+    padding: 7px 12px;
+  }
+}
+aside i {
+  display: inline-block;
+  vertical-align: middle;
+  background: #fff5dc66;
+  width: 1.1em;
+  height: 1.15em;
+  margin: 0 0.11em;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    93% 40%,
+    60% 68%,
+    60% 85%,
+    85% 85%,
+    85% 100%,
+    15% 100%,
+    15% 85%,
+    40% 85%,
+    40% 68%,
+    7% 40%
+  );
+}
+aside i.full {
+  background: #ffc252;
+}
+#pause {
+  font-size: 12px;
+  min-width: 39px;
+}
+@media (max-width: 460px) {
+  aside,
+  time {
+    padding: 8px;
+  }
+  aside {
+    max-width: 53%;
+  }
+  nav button {
+    margin: 2px;
+    width: 13vw;
+    height: 13vw;
+  }
+}

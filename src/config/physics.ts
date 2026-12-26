@@ -2,7 +2,14 @@ export const hz = 60;
 export const dt = 1 / hz;
 const ticks = (ms: number) => Math.ceil((ms * hz) / 1000);
 export const physics = {
-  version: 1,
+  version: 2,
+  boost: 1.25,
+  espresso: ticks(8000),
+  protection: ticks(1200),
+  recoil: 12,
+  spinRecoil: 17,
+  compression: 12,
+  extraBounce: 3,
   width: 0.68,
   height: 1.4,
   walk: 5,
