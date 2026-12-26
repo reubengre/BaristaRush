@@ -1,3 +1,5 @@
+import { districts, type District } from "../campaign/Districts";
+import { districtArt, tiles, fittings } from "./DistrictScene";
 import {
   artFrame,
   poseFrame,
@@ -154,6 +156,35 @@ export class GameRenderer {
       }
     }
   }
+  private districtBackdrop(d: District, x: number, y: number, end: number) {
+    const camera = this.camera;
+    const width = Math.round(camera.right * 1.22);
+    const height = Math.ceil(Math.max(camera.top * 1.21, width * 0.69));
+    const progress = T.MathUtils.clamp(x / (unit * end), 0, 1);
+    const bottom =
+      camera.position.y +
+      Math.max(camera.top - height, Math.round(-camera.top * 0.07 - y * 0.17));
+    const plate = this.sprite(
+      d.theme,
+      () => districtArt(d),
+      camera.position.x +
+        width / 2 -
+        Math.round(progress * (width - camera.right)),
+      bottom,
+      -6,
+    );
+    plate.scale.set(width, height, 1);
+    const start = Math.floor(camera.position.x * 0.71);
+    for (let i = Math.floor(start / 184); i * 184 - start < camera.right; i++) {
+      this.sprite(
+        d.theme + "-props",
+        () => fittings(d),
+        camera.position.x + i * 184 - start + 92,
+        -Math.max(0, y * 0.25),
+        -4,
+      );
+    }
+  }
   private backdrop() {
     const {
       position: { x, y },
@@ -182,16 +213,26 @@ export class GameRenderer {
     layer("fence", this.fence, 0.78, ground - 19 - (y + ground) * 0.78, -7);
   }
   draw({ world, alpha, state }: Game) {
+    if (state === "OVERWORLD") return;
     this.used = 0;
     const { level: l, player: p, entities: e, tick } = world;
     const lerp = (a: number, b: number) => T.MathUtils.lerp(a, b, alpha) * unit;
     const x = lerp(p.previous.x, p.position.x),
       y = lerp(p.previous.y, p.position.y);
     const menu = state === "MAIN_MENU";
+    const district = districts.find(
+      (d) => d.theme === l.theme && l.id !== "morning-rush-01",
+    );
     const detailed =
-      ready() && (menu || (l.acts.length > 0 && p.position.x < l.acts[1].x));
+      ready() &&
+      (menu || !!district || (l.acts.length > 0 && p.position.x < l.acts[1].x));
     this.camera.follow(x, y, menu, detailed);
-    if (detailed) this.approach(x, y, menu);
+    if (
+      district &&
+      document.querySelector<HTMLImageElement>("#districts")!.naturalWidth
+    )
+      this.districtBackdrop(district, x, y, l.goal.x);
+    else if (detailed) this.approach(x, y, menu);
     else this.backdrop();
     const visible = (b: { x: number; w: number }) =>
       unit * (b.x + b.w) >= this.camera.position.x - 24 &&
@@ -203,6 +244,16 @@ export class GameRenderer {
         const w = Math.round(b.w * unit),
           h = Math.round(b.h * unit),
           roof = blocks === l.roofs;
+        if (district) {
+          this.sprite(
+            district.theme + "-" + w + "," + h,
+            () => tiles(w, h, district),
+            mid(b),
+            Math.round((b.y + b.h) * unit) - h,
+            0,
+          );
+          continue;
+        }
         if (detailed) {
           this.sprite(
             "stone-" + w + "," + h,

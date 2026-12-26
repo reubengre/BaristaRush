@@ -10,7 +10,7 @@ Clock accumulates fractional ticks at 60 Hz. Each frame contributes up to 250 ms
 
 ## Simulation contract
 
-World has no browser or graphics dependencies. Each tick samples one logical InputFrame, stores the previous pose, updates movement, sweeps X then Y, resolves landing and checks death before the goal. Rendering interpolates previous to current at the remaining fraction. Three.js owns lighting, depth, the visual spin and shadow. No mesh feeds collision.
+World has no browser or graphics dependencies. Each tick samples one logical InputFrame, stores the previous pose, updates movement, sweeps X then Y, resolves landing and checks death before the goal. Rendering interpolates previous to current at the remaining fraction. Three.js presents the pixel sprites and parallax layers. No mesh feeds collision.
 
 LevelDefinition in levels/LevelDefinition.ts contains an ID, revision, supported spawn, death Y, ordered static solids and one goal rectangle. Rectangles use lower-left coordinates and positive width and height with unique IDs. X increases right and Y increases upward. Player position anchors the feet at bottom center. The 0.68 by 1.4 collider approximates the body and excludes the projecting hat brim. Sweeps clamp each leading face to the nearest crossed plane where perpendicular intervals overlap. Standing contact comes from the downward gravity sweep.
 
@@ -21,13 +21,13 @@ Keyboard aliases share a logical held state. Pressing a second alias does not cr
 - Grounded movement approaches walk or sprint speed with ground acceleration, braking at neutral. Airborne motion approaches its target with air acceleration.
 - Walking off enters Falling with six subsequent coyote ticks. A jump consumes ground or grace immediately. A fresh airborne jump request can wait eight ticks including its press tick for landing. A newer request replaces it.
 - Airborne Butt-Stomp has priority over Spin Jump, then standard jump. A grounded stomp is ignored. Stomping clears grace and pending jumps, freezes eight ticks, then overrides the fall cap at 28 units/s straight down until contact.
-- Jumping uses rising gravity and cuts remaining upward speed once on early release. Apex or ceiling contact enters Falling. SpinJump retains its state through descent with stronger falling gravity. Landing returns either to Grounded or directly to a buffered launch. Crossing the death boundary enters Dead. Tier stays at 1.
+- Jumping uses rising gravity and cuts remaining upward speed once on early release. Apex or ceiling contact enters Falling. SpinJump retains its state through descent with stronger falling gravity. Landing returns either to Grounded or directly to a buffered launch. Crossing the death boundary enters Dead. Practice stays at tier 1.
 
 Physics revision 2 in config/physics.ts uses the Phase 1 trial speeds and accelerations in world units and seconds. Millisecond windows round up to preserve the requested minimum. Future replay verification should pair tick-indexed logical frames with exact physics and level revisions, preserve contact ordering and account for discarded time. Changing the layout or tuning requires revision updates. Additional level definitions and input adapters can reuse World without changing presentation timing.
 
 ## Phase 2 course and contacts
 
-The app selects morningRush.ts or testLevel.ts at start. Both use the same World and player movement. The original practice course has empty entity arrays. Morning Rush is divided horizontally at X 120 and 240. Level rectangles use their lower-left point. Patrol bounds refer to the mug's left edge.
+The shortcut selects morningRush.ts, and practice selects testLevel.ts. Both use the same World and player movement. The original practice course has empty entity arrays. Morning Rush is divided horizontally at X 120 and 240. Level rectangles use their lower-left point. Patrol bounds refer to the mug's left edge.
 
 World owns one Entities instance per run. The tick order is movement and solid sweeps, descending roof/grate/awning contacts, timer and patrol advancement, fall check, pickups, checkpoint, mug and hazard contacts, then exit detection. The one-way surfaces only intercept descending feet across their top. A Butt-Stomp removes the striped grate. Landing on the high green hatch with a Butt-Stomp selects the secret exit. Merely walking past does not end play.
 
@@ -44,3 +44,19 @@ ScoringSystem returns one frozen result at the first exit. Points equal beans + 
 ## Input adapters
 
 Keyboard codes, touch pointer IDs and gamepad action IDs share InputManager. Releasing one source preserves another source holding the same action. Cancellation discards its pending edge. Touch uses pointer capture and auto-enables on touch or coarse-pointer devices. GamepadInput samples the first standard controller before simulation with a 0.25 stick deadzone and edge-detects menu actions. Disconnect cancels pad keys. Pausing clears logical inputs, so held buttons require release before retriggering. See README for bindings.
+
+## Campaign and progression
+
+Phase 3 adds OVERWORLD from MAIN_MENU, PAUSED, DEAD and LEVEL_COMPLETE. The map returns to MAIN_MENU or starts a level through LEVEL_LOADING. A selected stage can be inspected while locked. Launch checks its derived state before creating a World. The map owns button selection, SVG routes and a native Keystone dialog. Rendering skips the gameplay scene while the map is active.
+
+StageRegistry orders the four groups of five. Morning Rush is registered by adding its quotas and theme to a shallow copy. Each new file under levels/district1 through district4 specifies the positions, ordered encounters and three named sections of one stage. course.ts expands them into static LevelDefinition data. Each obstacle is anchored by its X coordinate. Cuts partition the base street into solid spans. Pockets add a breakable cover and sunken collectible chamber. Towers and chained awnings offer optional high lines. Spin lanes use an elevated mug to reach a cup. Stage-prefixed IDs keep repeated features distinct. A feature is authored once at a given coordinate. The runtime receives plain data.
+
+CampaignGraph derives node states from the save. The first node is initially available. Standard clears open ordinary prerequisite edges, using OR for alternate paths into stage 5. AND is supported for nodes requiring all parents. A secret target requires its source's secret flag. Only a standard stage 5 clear opens the next district. The four secret stages lead back to their own district's fifth node. The stage card reports both exit flags even when the secret state takes precedence on the map.
+
+## Run rules and persistence
+
+World retains the source definition separately from its run view. rulesFor normalizes selected IDs in declaration order, copies tuning and freezes rule data. A modified view adjusts patrol speeds, filters shield pickups and can omit the checkpoint. Restart rebuilds from the original source with the same selection, avoiding compound changes. Movement reads run physics. The fixed 60 Hz accumulator, contacts and additive scoring formula are unchanged. RunSummary includes a frozen list of active Keystones, isRanked, and collected Golden Cup IDs. No active keys means ranked.
+
+SaveManager writes JSON under `barista:campaign:v1`. Schema version 1 stores lastSelectedStageId, activeKeystones and records indexed by registered stage ID. Each record has standardCleared, secretCleared, bestRankedScore, bestRankedTimeTicks, bestKeystoneScore, bestKeystoneTimeTicks, bestBeans and goldenCupsFound. The results transition merges flags and unique cup IDs, maximizes score and beans, and minimizes time independently. Modified runs count for unlocks and collection. Totals and unlocked nodes derive from records. The map does not count repeat clears twice.
+
+Loads normalize known stages, Keystone names, flags, counts and registered cup IDs. Missing or malformed saves start with empty records. Failed writes preserve session data and show a session-only status. The Phase 2 LocalScores per-exit keys remain in use, with a distinct modified namespace. They do not contain enough detail to reconstruct old campaign runs. The campaign ledger starts on the first Phase 3 clear.

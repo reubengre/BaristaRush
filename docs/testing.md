@@ -28,3 +28,14 @@ Run npm run test. The original two suites continue to cover the practice level. 
 6. In Act 3 take Double Espresso near X 272. Check faster movement and contact immunity until the bar runs out. Reach the third cup above the mug on the last ridge. Jump the remaining gaps to the bell. Check Standard Clear, personal best separation and Main menu. Reload, repeat and confirm ties do not award new records.
 7. Try simultaneous right, Run and Jump touches, then pointer cancellation and focus loss. Check that controls clear. Repeat with a standard controller using A, B/Y, X/RB/RT, down, Start and Back. Disconnect while moving. Confirm no stuck actions. Verify keyboard-only play with the overlay disabled.
 8. Test with storage blocked and confirm both results, replay and menu remain usable. Compare the protected files using git diff phase-1 -- BaristaRush.md PHASE_1.md.
+
+## Phase 3 checks
+
+Run npm run typecheck, npm run test and npm run build. All simulation and campaign tests use Node. allStagesSchema checks registry size, stable IDs, bounds, floor support, quotas and gap lengths. It drives the 19 new courses with logical inputs from spawn and tests all three new secret exits. routes.test.ts covers both Morning Rush exits. Campaign graph tests cover standard and secret paths, shortcuts, the initial lock state and invalid transitions. Keystone tests cover rule copies, active physics, shield removal, checkpoint suppression and rank tags. Save tests cover persistence, invalid input and session fallback.
+
+1. In a fresh browser profile open District Map. Confirm only 1-1 is playable. Inspect locked nodes with arrow keys or touch. Check all district tabs at desktop and phone widths.
+2. Follow a standard clear to 1-2. Use the high hatch on 1-1 for Cloud Bar. Confirm each exit unlocks only the matching path. Clear 1-4 to reach 1-5 early. Verify each district handoff and the secret sources in the README.
+3. Check district palettes, platform edges, alternate upper routes, spring compression and the green hatch. Use Spin Jump on an elevated mug, hold jump through chained awnings, and Butt-Stomp a striped pocket for its cup.
+4. Enable each Keystone and retry with combinations. Check raised speeds, heavier falls, missing flag and missing shields. Verify R keeps the selected modifiers without stacking them again. Check the unranked badge on both the stage card and results. Switch all four off and replay for ranked records.
+5. Return to the map and reload. Verify the same stage, toggles, PB categories, unique cups and best bean counts. Repeat in a storage-denied browser. Check that the session remains playable.
+6. Check the practice shortcut, pause, restart and both original Morning Rush paths. On a physical controller test Back from the menu, left/right selection, A to launch and B to leave the map.

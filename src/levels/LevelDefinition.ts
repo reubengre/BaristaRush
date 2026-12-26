@@ -1,3 +1,4 @@
+import type { Theme } from "../campaign/Districts";
 export type Point = { x: number; y: number };
 export type Rect = Point & { id: string; w: number; h: number };
 export type Act = 1 | 2 | 3;
@@ -12,6 +13,9 @@ export type PowerUp = Rect & {
   kind: "double_espresso" | "whipped_cream_shield";
 };
 export interface LevelDefinition {
+  theme?: Theme;
+  totalBeans?: number;
+  totalGoldenCups?: number;
   id: string;
   version: number;
   spawn: Point;

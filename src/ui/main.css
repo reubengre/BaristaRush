@@ -353,3 +353,11 @@ nav button {
 aside canvas {
   max-height: 25vh;
 }
+#map {
+  background: #ffbf55;
+  color: #241b18;
+  box-shadow:
+    0 4px #241b18,
+    inset 0 3px #fff0a8,
+    inset 0 -3px #c57926;
+}

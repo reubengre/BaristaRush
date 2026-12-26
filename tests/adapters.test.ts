@@ -81,3 +81,21 @@ it("maps gamepad deadzone, held buttons, disconnect, pause and restart", () => {
   poll(0, 8);
   expect(g.world.tick).toBe(0);
 });
+it("opens the map via Back and consumes gamepad navigation edges once", () => {
+  const game = new Game(),
+    pad = new GamepadInput();
+  const actions: string[] = [];
+  for (const key of [8, 15, 15, 0, 1]) {
+    pad.poll(
+      game,
+      {
+        axes: [],
+        buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: i === key })),
+      },
+      () => {},
+      (a) => actions.push(a),
+    );
+  }
+  expect(game.state).toBe("OVERWORLD");
+  expect(actions).toEqual(["next", "launch", "menu"]);
+});

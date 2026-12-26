@@ -1,0 +1,283 @@
+#overworld,
+#modifiers {
+  font-family: "Courier New", monospace;
+  color: #ffedc0;
+}
+#overworld {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  z-index: 4;
+  background: repeating-linear-gradient(
+    135deg,
+    #102222 0 9px,
+    #142626 9px 11px
+  );
+  padding: clamp(8px, 2.4vmin, 26px);
+}
+.atlas {
+  width: min(1180px, 100%);
+  margin: auto;
+  display: grid;
+  gap: clamp(9px, 2vh, 20px);
+}
+.atlas header,
+.atlas footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+  font-size: clamp(11px, 1.3vw, 16px);
+}
+.atlas h2,
+#modifiers h2 {
+  margin: 0;
+  font-size: clamp(19px, 2.6vw, 34px);
+  letter-spacing: -1px;
+}
+.atlas header h2 {
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: 3px 3px #241b18;
+}
+.atlas button,
+#modifiers button {
+  padding: 10px 14px;
+  margin: 0;
+  border: 3px solid #241b18;
+  background: #24524b;
+  color: #fff1ca;
+  box-shadow:
+    inset 0 0 0 2px #65917a,
+    0 3px #0c1312;
+  font-size: clamp(12px, 1.2vw, 16px);
+}
+.atlas button:hover:not(:disabled),
+.atlas button:focus-visible {
+  outline: 2px solid white;
+  z-index: 1;
+}
+.district-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.district-tabs button {
+  background: #243635;
+  box-shadow: inset 0 0 0 2px #456059;
+}
+.district-tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #241b18;
+  box-shadow: inset 0 -4px #241b1833;
+}
+.map-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(295px, 31%);
+  gap: 14px;
+}
+.routes,
+.postcard,
+#modifiers {
+  border: 4px solid #241b18;
+  outline: 2px solid #ce9350;
+  box-shadow: 0 6px #090e0d;
+}
+.routes,
+.stage-art {
+  image-rendering: pixelated;
+  background-size: 200% 200%;
+  position: relative;
+}
+.routes {
+  min-height: clamp(360px, 62vh, 610px);
+  background-image:
+    linear-gradient(#16273925, #14101240), url("../rendering/art/maps.png");
+  background-size:
+    cover,
+    200% 200%;
+}
+.routes svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.routes line {
+  vector-effect: non-scaling-stroke;
+}
+.routes .node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: clamp(46px, 5vw, 68px);
+  aspect-ratio: 1;
+  padding: 0;
+  background: #126954;
+  box-shadow:
+    inset 0 0 0 3px var(--accent),
+    0 4px #241b18;
+  font-size: clamp(14px, 1.6vw, 21px);
+}
+.node small {
+  font: 900 10px monospace;
+  color: inherit;
+  display: block;
+  letter-spacing: 1px;
+}
+.routes .locked {
+  background: #332c34;
+  color: #e7d9c9;
+  box-shadow:
+    inset 0 0 0 3px #87766a,
+    0 4px #241b18;
+}
+.routes .cleared_secret {
+  background: #ffcc52;
+  color: #241b18;
+}
+.routes .node[aria-pressed="true"] {
+  outline: 3px solid #ffe799;
+  outline-offset: 2px;
+}
+.node[aria-pressed="true"]:before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 8px);
+  top: -19px;
+  border: 8px solid transparent;
+  border-top: 9px solid #fff1ae;
+}
+.postcard {
+  color: #38231f;
+  background: #fff1c9;
+  display: flex;
+  flex-direction: column;
+}
+.stage-art {
+  background-image: url("../rendering/art/districts.png");
+  flex: 1;
+  min-height: 80px;
+  border-bottom: 4px solid #241b18;
+}
+.stage-art span {
+  position: absolute;
+  left: 9px;
+  bottom: 9px;
+  background: #241b18;
+  color: #ffdc86;
+  padding: 5px 9px;
+  font-weight: bold;
+}
+.stage-info {
+  padding: clamp(12px, 1.5vw, 20px);
+  font-weight: bold;
+  font-size: clamp(12px, 1vw, 15px);
+}
+.stage-info h2 {
+  font-size: clamp(20px, 2vw, 28px);
+}
+.rank,
+#modifiers output {
+  display: block;
+  color: #14604d;
+  text-transform: uppercase;
+  margin: 6px 0;
+}
+.stage-info dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 3px;
+  border-block: 2px dashed #be935b;
+  padding-block: 12px;
+}
+.stage-info dd {
+  text-align: right;
+  margin: 0;
+}
+.stage-info button {
+  width: 100%;
+  font-size: 17px;
+}
+.stage-info button:disabled {
+  background: #5a5149;
+  box-shadow: none;
+  cursor: default;
+}
+.stage-info p {
+  min-height: 2.4em;
+}
+#modifiers {
+  max-width: min(92vw, 490px);
+  background: #153532;
+  padding: 24px;
+}
+#modifiers::backdrop {
+  background: #120f13ba;
+}
+#modifiers output {
+  color: #ffcb60;
+  font-weight: bold;
+}
+#modifiers label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 10px;
+  background: #0f2627;
+  cursor: pointer;
+  font-size: 14px;
+}
+#modifiers strong {
+  color: #ffce6a;
+  font-size: 17px;
+}
+#modifiers input {
+  accent-color: #ffcd57;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+@media (max-width: 760px) {
+  .map-grid {
+    grid-template-columns: 1fr;
+  }
+  .routes {
+    min-height: 0;
+    aspect-ratio: 1.6;
+  }
+  .stage-art {
+    display: none;
+  }
+  .atlas header {
+    flex-wrap: wrap;
+  }
+  .atlas header div {
+    margin-left: auto;
+  }
+  .district-tabs button,
+  .atlas header button,
+  .atlas footer button {
+    padding: 7px 4px;
+    font-size: 11px;
+  }
+  .district-tabs span {
+    display: none;
+  }
+  .routes .node {
+    width: 39px;
+  }
+  .stage-info dl {
+    gap: 4px;
+    margin: 6px 0;
+    padding-block: 6px;
+  }
+  .stage-info p {
+    min-height: 0;
+    margin: 6px 0;
+  }
+  .atlas footer button {
+    flex: none;
+  }
+}

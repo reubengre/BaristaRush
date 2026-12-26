@@ -6,6 +6,8 @@ export function score(
   cups: number,
   stomps: number,
   exitType: Exit,
+  activeKeystones: readonly string[] = [],
+  goldenCupsFound: readonly string[] = [],
 ) {
   const timeBonus = Math.max(
     0,
@@ -13,6 +15,9 @@ export function score(
   );
   const exitBonus = exitType === "secret" ? 15 : 0;
   return Object.freeze({
+    activeKeystones: Object.freeze([...activeKeystones]),
+    isRanked: activeKeystones.length === 0,
+    goldenCupsFound: Object.freeze([...goldenCupsFound]),
     tick,
     beans,
     cups,
@@ -24,3 +29,5 @@ export function score(
   });
 }
 export type Result = ReturnType<typeof score>;
+
+export type RunSummary = Result;

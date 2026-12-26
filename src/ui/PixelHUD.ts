@@ -111,7 +111,13 @@ export class PixelHUD {
       );
     }
     outlined(a, 82, 46, "BEANS", gold);
-    outlined(a, 147, 46, String(e.beans).padStart(2, "0") + "/36", "#fffdf5");
+    outlined(
+      a,
+      147,
+      46,
+      String(e.beans).padStart(2, "0") + "/" + (w.level.totalBeans ?? 36),
+      "#fffdf5",
+    );
     for (let i = 0; i < 3; i++) {
       const x = 83 + 30 * i;
       for (const side of [0, 1]) {
@@ -121,7 +127,12 @@ export class PixelHUD {
         a.box(left, 67, 3, 15, ivory);
         for (const j of [67, 79]) a.box(left + (side ? -3 : 0), j, 6, 3, ivory);
       }
-      if (e.removed.has("cup-" + (i + 1))) {
+      if (
+        w.level.collectibles.some(
+          (b) =>
+            b.kind === "golden_cup" && b.act === i + 1 && e.removed.has(b.id),
+        )
+      ) {
         const star = [
           "....y....",
           "...yyy...",
@@ -162,7 +173,7 @@ export class PixelHUD {
     a.box(x + 49, 94, (92 * Math.max(0, this.until - tick)) / 120, 6, gold);
     this.host.setAttribute(
       "aria-label",
-      `Act ${act}, ${e.beans}/36 beans, ${e.cups} cups, score ${points}, time ${time(tick)}, combo x${Math.max(1, this.chain)}`,
+      `Act ${act}, ${e.beans}/${w.level.totalBeans ?? 36} beans, ${e.cups} cups, score ${points}, time ${time(tick)}, combo x${Math.max(1, this.chain)}`,
     );
   }
 }

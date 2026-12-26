@@ -1,3 +1,4 @@
+import type { Rules } from "../campaign/Keystones";
 import { dt, physics as c } from "../config/physics";
 import type { Player } from "../simulation/World";
 import { above, crosses } from "../simulation/Collision";
@@ -31,7 +32,10 @@ export class Entities {
   checkpoint = false;
   result?: Result;
   enemies;
-  constructor(readonly level: LevelDefinition) {
+  constructor(
+    readonly level: LevelDefinition,
+    readonly rules: Rules,
+  ) {
     this.enemies = level.enemies.map((e) => ({
       ...e,
       previousX: e.x,
@@ -146,6 +150,10 @@ export class Entities {
         this.cups,
         this.stomps,
         this.finishSecret ? "secret" : "standard",
+        this.rules.activeKeystones,
+        l.collectibles
+          .filter((b) => b.kind === "golden_cup" && this.removed.has(b.id))
+          .map((b) => b.id),
       );
       return "LEVEL_COMPLETE";
     }
