@@ -361,3 +361,18 @@ aside canvas {
     inset 0 3px #fff0a8,
     inset 0 -3px #c57926;
 }
+
+.display-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 1em;
+}
+.display-options label {
+  padding: 6px 0;
+  cursor: pointer;
+  accent-color: #164d41;
+}
+.display-options input {
+  vertical-align: middle;
+}

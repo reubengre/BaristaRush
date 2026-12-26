@@ -9,6 +9,47 @@ import { morningRush } from "../levels/morningRush";
 import { level } from "../levels/testLevel";
 import { ResultsUI, time } from "./ResultsUI";
 import { touchOverlay } from "./TouchOverlay";
+function setupFullscreen(signal: AbortSignal) {
+  if (!document.fullscreenEnabled) return;
+  const toggle = document.querySelector<HTMLInputElement>("#fullscreen")!;
+  const status = document.querySelector("#fullscreen-status")!;
+  toggle.closest("label")!.hidden = false;
+  const sync = () => {
+    toggle.checked = !!document.fullscreenElement;
+  };
+  sync();
+  document.addEventListener("fullscreenchange", sync, { signal });
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      if (
+        event.key === "Escape" &&
+        !event.repeat &&
+        document.fullscreenElement &&
+        toggle.getClientRects().length
+      ) {
+        sync();
+        toggle.click();
+      }
+    },
+    { signal },
+  );
+  toggle.addEventListener(
+    "change",
+    async () => {
+      status.textContent = "";
+      try {
+        if (toggle.checked) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      } catch {
+        status.textContent = "The browser blocked the fullscreen change.";
+      }
+      sync();
+    },
+    { signal },
+  );
+}
+
 export class GameUI {
   private dialogue: DialogueUI;
   private bar = document.createElement("div");
@@ -46,6 +87,7 @@ export class GameUI {
       this.dialogue,
     );
     this.map.addEventListener("click", () => game.overworld(), { signal });
+    setupFullscreen(signal);
     this.touch = touchOverlay(game, signal);
     this.pause.addEventListener("click", () => game.pause(), { signal });
     this.menu.addEventListener("click", () => game.menu(), { signal });
