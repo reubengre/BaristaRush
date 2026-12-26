@@ -1,10 +1,18 @@
+import { OverworldUI } from "./OverworldUI";
+import { SaveManager } from "../storage/SaveManager";
+import { StageRegistry } from "../campaign/StageRegistry";
 import type { Game, State } from "../core/Game";
-import { physics } from "../config/physics";
+import { PixelHUD, logo } from "./PixelHUD";
 import { morningRush } from "../levels/morningRush";
 import { level } from "../levels/testLevel";
 import { ResultsUI, time } from "./ResultsUI";
 import { touchOverlay } from "./TouchOverlay";
 export class GameUI {
+  private save = new SaveManager();
+  private map = document.querySelector<HTMLButtonElement>("#map")!;
+  private overworld: OverworldUI;
+  navigate = (action: import("../input/GamepadInput").MapAction) =>
+    this.overworld.navigate(action);
   private panel = document.querySelector("main")!;
   private title = document.querySelector("h1")!;
   private play = document.querySelector<HTMLButtonElement>("#play")!;
@@ -13,9 +21,7 @@ export class GameUI {
   debug = document.querySelector("pre")!;
   private last?: State;
   private hud = document.querySelector("aside")!;
-  private slots = this.hud.querySelectorAll("i");
-  private buff = this.hud.querySelector<HTMLElement>("#buff")!;
-  private bar = this.hud.querySelector("progress")!;
+  private pixels = new PixelHUD(this.hud);
   private menu = document.querySelector<HTMLButtonElement>("#menu")!;
   private pause = document.querySelector<HTMLButtonElement>("#pause")!;
   private results = new ResultsUI();
@@ -23,6 +29,9 @@ export class GameUI {
   private logo = this.title.innerHTML;
   private fps = 0;
   constructor(game: Game, reset: () => void, signal: AbortSignal) {
+    document.documentElement.style.setProperty("--logo", "url(" + logo() + ")");
+    this.overworld = new OverworldUI(game, this.save, reset, signal);
+    this.map.addEventListener("click", () => game.overworld(), { signal });
     this.touch = touchOverlay(game, signal);
     this.pause.addEventListener("click", () => game.pause(), { signal });
     this.menu.addEventListener("click", () => game.menu(), { signal });
@@ -37,7 +46,8 @@ export class GameUI {
     this.play.addEventListener(
       "click",
       () => {
-        if (game.state === "MAIN_MENU") game.restart(morningRush);
+        if (game.state === "MAIN_MENU")
+          game.restart(morningRush, game.selectedKeys);
         else if (game.state === "DEAD") game.retry();
         else if (game.state === "LEVEL_COMPLETE") game.restart();
         else game.resume();
@@ -57,17 +67,23 @@ export class GameUI {
   draw({ world, state }: Game, ms: number) {
     if (this.last !== state) {
       this.last = state;
-      this.panel.hidden = state === "PLAYING";
+      this.panel.hidden = state === "PLAYING" || state === "OVERWORLD";
+      this.overworld.draw();
+      const campaign = StageRegistry.has(world.level.id);
+      this.map.hidden = state !== "MAIN_MENU" && !campaign;
       const menu = state === "MAIN_MENU",
         playing = state === "PLAYING",
         complete = state === "LEVEL_COMPLETE";
       const result = world.entities.result;
-      this.timer.hidden = this.pause.hidden = !playing;
-      this.hud.hidden = !playing || world.level !== morningRush;
+      this.pause.hidden = !playing;
+      this.timer.hidden = !playing || campaign;
+      this.hud.hidden = !playing || !campaign;
       this.menu.hidden = menu;
       this.restart.hidden = menu || complete;
       this.play.textContent = menu
-        ? "1-1   Morning Rush   ➜"
+        ? this.save.data.activeKeystones.length
+          ? "1-1 Morning Rush • Unranked"
+          : "1-1   Morning Rush   ➜"
         : complete
           ? "Replay"
           : state === "PAUSED"
@@ -75,6 +91,7 @@ export class GameUI {
             : world.entities.checkpoint
               ? "Respawn"
               : "Retry";
+      this.title.classList.toggle("logo", menu);
       this.title.innerHTML = menu
         ? this.logo
         : complete
@@ -90,32 +107,17 @@ export class GameUI {
         document.querySelector<HTMLElement>(selector)!.hidden = !menu;
       this.results.show(
         world.level.id,
-        world.level === morningRush ? result : undefined,
+        complete && campaign ? result : undefined,
+        complete && campaign && result
+          ? this.save.record(world.level.id, result)
+          : false,
       );
     }
     this.touch();
-    const { entities: e, player: p } = world;
+    const { entities: e } = world;
     if (e.result) this.results.draw(e.result, ms);
     this.timer.textContent = time(world.tick);
-    if (!this.hud.hidden) {
-      const act =
-        world.level.acts.filter((a) => p.position.x >= a.x).at(-1)?.act ?? 1;
-      this.hud.firstElementChild!.textContent =
-        "Act " +
-        act +
-        (e.checkpoint ? " ⚑" : "") +
-        " • " +
-        e.beans +
-        " / 36 beans ";
-      this.slots.forEach((cup, n) =>
-        cup.classList.toggle("full", e.removed.has("cup-" + (n + 1))),
-      );
-      this.buff.textContent =
-        p.tier === 3 ? " 🛡 Cream" : p.espresso ? " ⚡ Double" : "";
-      this.bar.hidden = !p.espresso;
-      this.bar.max = physics.espresso;
-      this.bar.value = p.espresso;
-    }
+    if (!this.hud.hidden) this.pixels.draw(world);
     if (ms > 0) this.fps = this.fps * 0.9 + 100 / ms;
     if (!this.debug.hidden) {
       const p = world.player;

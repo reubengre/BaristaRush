@@ -43,7 +43,7 @@ export function keyboard(
       }
       if (e.repeat) return;
       if (e.code === "Backquote") debug();
-      if (game.state === "MAIN_MENU") return;
+      if (game.state === "MAIN_MENU" || game.state === "OVERWORLD") return;
       if (e.code === "KeyR") {
         game.restart();
         resetTime();

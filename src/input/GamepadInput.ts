@@ -5,6 +5,7 @@ type Pad = {
   axes: readonly number[];
   buttons: readonly { pressed: boolean }[];
 };
+export type MapAction = "next" | "previous" | "launch" | "menu";
 export class GamepadInput {
   current() {
     try {
@@ -18,7 +19,12 @@ export class GamepadInput {
     } // Gamepad access may be disabled by a frame policy.
   }
   private last = new Set<string>();
-  poll(game: Game, pad: Pad | undefined, reset: () => void) {
+  poll(
+    game: Game,
+    pad: Pad | undefined,
+    reset: () => void,
+    navigate?: (action: MapAction) => void,
+  ) {
     const down = (...indices: number[]) =>
       indices.some((n) => pad?.buttons[n]?.pressed);
     const x = pad?.axes[0] ?? 0;
@@ -37,6 +43,22 @@ export class GamepadInput {
     };
     const start = edge("start", down(9)),
       back = edge("back", down(8));
+    const confirm = edge("confirm", down(0)),
+      cancel = edge("cancel", down(1));
+    const right = edge("right", active.right),
+      left = edge("left", active.left);
+    if (game.state === "OVERWORLD") {
+      this.last = next;
+      if (back || cancel) navigate?.("menu");
+      else if (start || confirm) navigate?.("launch");
+      else if (left || right) navigate?.(left ? "previous" : "next");
+      return;
+    }
+    if (back && game.state === "MAIN_MENU") {
+      game.overworld();
+      this.last = next;
+      return;
+    }
     if (back && game.state !== "MAIN_MENU") {
       game.restart();
       reset();
@@ -49,7 +71,7 @@ export class GamepadInput {
           game.resume();
           break;
         case "MAIN_MENU":
-          game.restart(morningRush);
+          game.restart(morningRush, game.selectedKeys);
           break;
         case "DEAD":
           game.retry();

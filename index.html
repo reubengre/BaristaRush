@@ -7,11 +7,13 @@
     <link rel="icon" href="data:," />
   </head>
   <body>
+    <img hidden id="street-sprites" alt="" src="/src/rendering/art/atlas.png" />
+    <img hidden id="street-cafe" alt="" src="/src/rendering/art/street.png" />
+    <img hidden id="districts" alt="" src="/src/rendering/art/districts.png" />
+    <div hidden id="overworld"></div>
+    <dialog id="modifiers"></dialog>
     <time hidden></time>
-    <aside hidden>
-      <span></span> <i></i><i></i><i></i><span id="buff"></span
-      ><progress hidden aria-label="Double Espresso remaining"></progress>
-    </aside>
+    <aside hidden role="img"></aside>
     <button id="pause" hidden aria-label="Pause">❚❚</button>
     <nav hidden></nav>
     <main>
@@ -19,6 +21,7 @@
         <small>★ &nbsp; THE GREAT DECAF LOCKOUT &nbsp; ★</small>
         <h1>Barista <em>Rush</em></h1>
         <div id="results" hidden></div>
+        <button id="map">District Map</button>
         <button id="play">Start run &nbsp; ➜</button>
         <button hidden id="restart">Restart</button>
         <button id="menu" hidden>Main menu</button>

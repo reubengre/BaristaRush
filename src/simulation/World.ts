@@ -1,3 +1,4 @@
+import { rulesFor, type Keystone, type Rules } from "../campaign/Keystones";
 import { Entities } from "../systems/EntitySystem";
 import { physics as c, dt } from "../config/physics";
 import type { InputFrame } from "../input/InputManager";
@@ -33,6 +34,7 @@ function launch(p: Player) {
   p.coyote = p.buffer = 0;
 }
 function move(p: Player, i: InputFrame, entities: Entities) {
+  const c = entities.rules.physics;
   const v = p.velocity;
   p.previous = { ...p.position };
   if (i.stomp && !p.grounded && p.movement !== "ButtStomp") {
@@ -82,9 +84,30 @@ export class World {
   tick = 0;
   player: Player;
   entities: Entities;
-  constructor(readonly level: LevelDefinition) {
+  readonly rules: Rules;
+  readonly level: LevelDefinition;
+  constructor(
+    readonly source: LevelDefinition,
+    selected: readonly Keystone[] = [],
+  ) {
+    this.rules = rulesFor(selected);
+    const { checkpoints, shields, patrol } = this.rules;
+    this.level = this.rules.isRanked
+      ? source
+      : {
+          ...source,
+          checkpoint: checkpoints ? source.checkpoint : undefined,
+          powerUps: source.powerUps.filter(
+            (p) => shields || p.kind !== "whipped_cream_shield",
+          ),
+          enemies: source.enemies.map((e) => ({
+            ...e,
+            speed: e.speed * patrol,
+          })),
+        };
+    const level = this.level;
     this.player = new Player(level.spawn);
-    this.entities = new Entities(level);
+    this.entities = new Entities(level, this.rules);
   }
   step(input: InputFrame) {
     if (this.entities.result || this.player.movement === "Dead") return;

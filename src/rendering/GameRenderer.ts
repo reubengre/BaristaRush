@@ -1,259 +1,423 @@
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { districts, type District } from "../campaign/Districts";
+import { districtArt, tiles, fittings } from "./DistrictScene";
+import {
+  artFrame,
+  poseFrame,
+  ready,
+  street,
+  masonry,
+  type Cell,
+} from "./StreetApproach";
 import * as T from "three";
-import { CameraController } from "./CameraController";
-import { MorningScene } from "./MorningScene";
-import { level } from "../levels/testLevel";
 import type { Game } from "../core/Game";
-const cream = 0xffefd0,
-  green = 0x116451,
-  brown = 0x502d28,
-  brass = 0xffad38,
-  red = 0xe45630;
+import { physics } from "../config/physics";
+import { CameraController, unit } from "./CameraController";
+import { Pixels } from "./Pixels";
+import { awning, barista, icon, mug, type Pose } from "./Sprites";
+import { sunset, skyline, cafe, railing, platform } from "./Street";
+import { marker, grate } from "./MorningScene";
+
+// All world-space positions resolve to whole art pixels before projection.
 export class GameRenderer {
-  private renderer = new T.WebGLRenderer({ antialias: true });
-  private camera = new CameraController();
+  private renderer = new T.WebGLRenderer({ antialias: false });
   private scene = new T.Scene();
-  private hero = new T.Group();
-  private cube = new T.BoxGeometry();
-  private ball = new T.SphereGeometry(1, 12, 8);
-  private paints = new Map<number, T.MeshStandardMaterial>();
-  private shadow: T.Mesh;
-  private shoes: T.Mesh[] = [];
-  private townGroup = new T.Group();
-  private practice = new T.Group();
-  private morning = new MorningScene(this.shape.bind(this));
-  shape(
-    parent: T.Object3D,
-    color: number,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    rounded = false,
-  ) {
-    let paint = this.paints.get(color);
-    if (!paint) {
-      paint = new T.MeshStandardMaterial({ color, flatShading: true });
-      this.paints.set(color, paint);
-    }
-    const mesh = new T.Mesh(rounded ? this.ball : this.cube, paint);
-    mesh.position.set(x, y, z);
-    mesh.scale.set(w, h, d).multiplyScalar(rounded ? 0.5 : 1);
-    parent.add(mesh);
-    return mesh;
-  }
+  private camera = new CameraController();
+  private frames = new Map<string, T.SpriteMaterial>();
+  private sprites: T.Sprite[] = [];
+  private used = 0;
+  private sky = sunset();
+  private roofs = skyline();
+  private shops = cafe();
+  private fence = railing();
   constructor() {
-    const scene = this.scene;
-    scene.background = new T.Color(0xffe4ad);
-    scene.fog = new T.Fog(0xffeaca, 19, 32);
-    const sun = new T.DirectionalLight(0xffefd4, 2.35);
-    sun.position.set(-5, 9, 6);
-    scene.add(new T.AmbientLight(0xfff3e9, 1.65), sun, this.hero);
-    this.town();
-    this.batchScenery(this.townGroup);
-    scene.add(this.townGroup, this.morning, this.practice);
-    for (const { x, y, w, h } of level.platforms) {
-      this.shape(scene, 0x874733, x + w / 2, y + h / 2, -0.1, w, h, 2);
-      for (let row = 0; row < 6 && h > 1; row++) {
-        for (let col = 0; col < w - 1; col++) {
-          const dx = col + (row % 2 ? 0.5 : 1);
-          this.shape(
-            scene,
-            (row + col) % 3 ? 0x985038 : 0x904733,
-            x + dx,
-            y + h - 0.84 - row * 0.56,
-            0.91,
-            0.96,
-            0.52,
-            0.2,
-          );
-        }
-      }
-      this.shape(scene, brown, x + w / 2, y + h - 0.41, 0, w, 0.26, 2.08);
-      this.shape(scene, 0xd08648, x + w / 2, y + h - 0.18, 0, w, 0.24, 2.14);
-      this.shape(scene, cream, x + w / 2, y + h - 0.06, 0, w, 0.12, 2.2);
-      for (let i = 0.45; i < w; i += 1)
-        this.shape(
-          scene,
-          brass,
-          x + i,
-          y + h - 0.41,
-          1.05,
-          0.085,
-          0.085,
-          0.05,
-          true,
-        );
-    }
-    const goal = level.goal.x + level.goal.w / 2;
-    this.shape(scene, brass, goal, 1, -0.5, 0.14, 4, 0.14);
-    this.shape(scene, green, goal, 2, -0.5, 2, 1.5, 0.2);
-    this.cup(goal, 2, -0.34);
-    this.batchScenery(this.practice);
-    this.barista();
-    this.shadow = this.shape(scene, brown, 0, 0, 0, 0.91, 0.03, 0.56, true);
     document.body.prepend(this.renderer.domElement);
+    this.scene.background = new T.Color("#fa9771");
     this.resize();
     window.addEventListener("resize", this.resize);
   }
-  // The town never moves. Batch by paint to avoid one draw call per brick.
-  private batchScenery(parent: T.Group) {
-    const batches = new Map<T.Material, T.BufferGeometry[]>();
-    for (const object of [...this.scene.children]) {
-      if (!(object instanceof T.Mesh)) continue;
-      object.updateMatrix();
-      const pieces = batches.get(object.material) ?? [];
-      pieces.push(object.geometry.clone().applyMatrix4(object.matrix));
-      batches.set(object.material, pieces);
-      this.scene.remove(object);
+  private resize = () => {
+    this.camera.resize();
+    this.renderer.setSize(this.camera.right * 2, this.camera.top * 2, false);
+  };
+  private sprite(
+    key: string,
+    make: () => Pixels,
+    x: number,
+    y: number,
+    z: number,
+    flip = false,
+    scale = 1,
+  ) {
+    let material = this.frames.get(key);
+    if (!material) {
+      const source = make().canvas;
+      const texture = new T.CanvasTexture(source);
+      texture.colorSpace = T.SRGBColorSpace;
+      texture.magFilter = texture.minFilter = T.NearestFilter;
+      texture.generateMipmaps = false;
+      material = new T.SpriteMaterial({
+        map: texture,
+        depthWrite: false,
+        alphaTest: 0.47,
+      });
+      this.frames.set(key, material);
     }
-    for (const [paint, pieces] of batches) {
-      const geometry = mergeGeometries(pieces);
-      parent.add(new T.Mesh(geometry, paint));
-      pieces.forEach((g) => g.dispose());
+    let sprite = this.sprites[this.used++];
+    if (!sprite) {
+      sprite = new T.Sprite(material);
+      this.scene.add(sprite);
+      this.sprites.push(sprite);
     }
-  }
-  private cup(x: number, y: number, z: number) {
-    this.shape(this.scene, cream, x, y, z, 0.78, 0.49, 0.1);
-    this.shape(
-      this.scene,
-      cream,
-      x + 0.42,
-      y + 0.05,
-      z - 0.02,
-      0.4,
-      0.34,
-      0.1,
-      true,
+    sprite.material = material;
+    sprite.visible = true;
+    sprite.renderOrder = z;
+    const { width, height } = material.map!.image as HTMLCanvasElement;
+    sprite.center.set(0.5, 0);
+    sprite.scale.set(width * scale, height * scale, 1);
+    sprite.position.set(
+      Math.round(x - (width * scale) / 2) + (width * scale) / 2,
+      Math.round(y),
+      z,
     );
-    this.shape(this.scene, cream, x, y - 0.35, z, 1, 0.07, 0.1);
-    for (const dx of [-0.17, 0, 0.17])
-      this.shape(
-        this.scene,
-        cream,
-        x + dx,
-        y + 0.44,
-        z,
-        0.06,
-        0.2,
-        0.1,
-      ).rotation.z = -0.28;
-  }
-  private town() {
-    const s = this.scene;
-    this.shape(s, 0xfffcda, 4, 5, -16, 3, 3, 0.3, true);
-    for (let i = -6; i < 15; i++) {
-      const x = i * 4,
-        h = 2 + Math.cos(i * 5) * 1.5;
-      this.shape(s, 0xae7765, x, h - 6, -13, 4, 12, 2);
-      this.shape(s, 0xa46550, x + 1, h, -13, 0.6, 2, 0.6);
+    // Reflect UVs in a separate cached frame, keeping the billboard facing +Z.
+    if (flip) {
+      const reflected = key + "-left";
+      let left = this.frames.get(reflected);
+      if (!left) {
+        left = material.clone();
+        const map = material.map!.clone();
+        map.repeat.x = -1;
+        map.offset.x = 1;
+        map.needsUpdate = true;
+        left.map = map;
+        this.frames.set(reflected, left);
+      }
+      sprite.material = left;
     }
-    for (let i = -3; i < 9; i++) {
-      const x = i * 6,
-        h = i % 2 === 0 ? 3.6 : 4.7;
-      this.shape(s, i % 2 ? 0xf5bb85 : 0xffd39a, x, h - 6, -7, 5.95, 12, 2);
-      this.shape(s, 0x9c5236, x, h, -7, 6, 0.3, 2.5);
-      this.shape(s, cream, x, h - 0.28, -7, 6, 0.16, 2.3);
-      for (const dx of [-1.8, 0, 1.8]) {
-        this.shape(s, 0x607774, x + dx, 0.35, -5.92, 1.48, 3.6, 0.2);
-        this.shape(s, cream, x + dx, 0.35, -5.8, 0.08, 3.6, 0.1);
-        this.shape(s, cream, x + dx, 1, -5.8, 1.5, 0.08, 0.1);
-        if (h > 4) this.shape(s, 0x926452, x + dx, 3.65, -5.9, 1.1, 1.2, 0.2);
+    return sprite;
+  }
+  private actor(
+    name: Cell,
+    x: number,
+    y: number,
+    z: number,
+    height: number,
+    flip = false,
+    width?: number,
+  ) {
+    const sprite = this.sprite(
+      "street-" + name,
+      () => artFrame(name),
+      x,
+      y,
+      z,
+      flip,
+    );
+    sprite.scale.set(
+      width ?? Math.round((sprite.scale.x * height) / sprite.scale.y),
+      height,
+      1,
+    );
+    sprite.position.x = Math.round(x * 2) / 2;
+  }
+  private approach(x: number, y: number, menu: boolean) {
+    const camera = this.camera;
+    const width = Math.ceil(
+      Math.max(camera.right, (camera.top * 16) / 9) * 1.05,
+    );
+    const height = Math.ceil((width * 9) / 16);
+    const offset = menu ? 0 : Math.floor(x * 0.12);
+    const base =
+      camera.position.y +
+      Math.max(
+        camera.top - height,
+        Math.round(
+          camera.top * 0.84 -
+            height * 0.845 -
+            Math.max(0, y - 2.35 * unit) * 0.13,
+        ),
+      );
+    for (let i = -(offset % width); i < camera.right; i += width) {
+      const sprite = this.sprite(
+        "cafe-street",
+        street,
+        camera.position.x + i + width / 2,
+        base,
+        -5,
+      );
+      sprite.scale.set(width, height, 1);
+      sprite.position.x = camera.position.x + i + width / 2;
+    }
+    for (const location of [-4, 13, 42, 70, 98]) {
+      const pos = location * unit + x * 0.08;
+      if (Math.abs(pos - x) < camera.right) {
+        this.actor("crates", pos, 0, -1, 27);
+        this.actor("plant", pos - 21, 1, -2, 34);
       }
-      for (let j = 0; j < 14; j++) {
-        const tint = j % 2 ? cream : i % 2 ? red : green;
-        const a = x - 2.6 + j * 0.4;
-        this.shape(s, tint, a, 2.3, -5.3, 0.4, 0.16, 1.7).rotation.x = 0.32;
-        this.shape(s, tint, a, 1.99, -4.5, 0.43, 0.43, 0.32, true);
+    }
+  }
+  private districtBackdrop(d: District, x: number, y: number, end: number) {
+    const camera = this.camera;
+    const width = Math.round(camera.right * 1.22);
+    const height = Math.ceil(Math.max(camera.top * 1.21, width * 0.69));
+    const progress = T.MathUtils.clamp(x / (unit * end), 0, 1);
+    const bottom =
+      camera.position.y +
+      Math.max(camera.top - height, Math.round(-camera.top * 0.07 - y * 0.17));
+    const plate = this.sprite(
+      d.theme,
+      () => districtArt(d),
+      camera.position.x +
+        width / 2 -
+        Math.round(progress * (width - camera.right)),
+      bottom,
+      -6,
+    );
+    plate.scale.set(width, height, 1);
+    const start = Math.floor(camera.position.x * 0.71);
+    for (let i = Math.floor(start / 184); i * 184 - start < camera.right; i++) {
+      this.sprite(
+        d.theme + "-props",
+        () => fittings(d),
+        camera.position.x + i * 184 - start + 92,
+        -Math.max(0, y * 0.25),
+        -4,
+      );
+    }
+  }
+  private backdrop() {
+    const {
+      position: { x, y },
+      right,
+      top,
+    } = this.camera;
+    const ground = Math.min(126, top * 0.29);
+    const layer = (
+      key: string,
+      a: Pixels,
+      speed: number,
+      base: number,
+      z: number,
+    ) => {
+      const start = Math.floor(x * speed);
+      for (
+        let i = -(start - Math.floor(start / a.w) * a.w);
+        i < right;
+        i += a.w
+      )
+        this.sprite(key, () => a, x + i + a.w / 2, y + base, z);
+    };
+    layer("sky", this.sky, 0.06, Math.min(top - 320, ground - 70), -10);
+    layer("skyline", this.roofs, 0.19, ground - 47 - (y + ground) * 0.2, -9);
+    layer("shops", this.shops, 0.46, ground - 37 - (y + ground) * 0.48, -8);
+    layer("fence", this.fence, 0.78, ground - 19 - (y + ground) * 0.78, -7);
+  }
+  draw({ world, alpha, state }: Game) {
+    if (state === "OVERWORLD") return;
+    this.used = 0;
+    const { level: l, player: p, entities: e, tick } = world;
+    const lerp = (a: number, b: number) => T.MathUtils.lerp(a, b, alpha) * unit;
+    const x = lerp(p.previous.x, p.position.x),
+      y = lerp(p.previous.y, p.position.y);
+    const menu = state === "MAIN_MENU";
+    const district = districts.find(
+      (d) => d.theme === l.theme && l.id !== "morning-rush-01",
+    );
+    const detailed =
+      ready() &&
+      (menu || !!district || (l.acts.length > 0 && p.position.x < l.acts[1].x));
+    this.camera.follow(x, y, menu, detailed);
+    if (
+      district &&
+      document.querySelector<HTMLImageElement>("#districts")!.naturalWidth
+    )
+      this.districtBackdrop(district, x, y, l.goal.x);
+    else if (detailed) this.approach(x, y, menu);
+    else this.backdrop();
+    const visible = (b: { x: number; w: number }) =>
+      unit * (b.x + b.w) >= this.camera.position.x - 24 &&
+      unit * b.x <= this.camera.position.x + this.camera.right + 24;
+    const mid = (b: { x: number; w: number }) => (b.x + b.w / 2) * unit;
+    for (const blocks of [l.platforms, l.roofs])
+      for (const b of blocks) {
+        if (!visible(b)) continue;
+        const w = Math.round(b.w * unit),
+          h = Math.round(b.h * unit),
+          roof = blocks === l.roofs;
+        if (district) {
+          this.sprite(
+            district.theme + "-" + w + "," + h,
+            () => tiles(w, h, district),
+            mid(b),
+            Math.round((b.y + b.h) * unit) - h,
+            0,
+          );
+          continue;
+        }
+        if (detailed) {
+          this.sprite(
+            "stone-" + w + "," + h,
+            () => masonry(w, h),
+            mid(b),
+            Math.round((b.y + b.h) * unit) - h,
+            0,
+            false,
+            0.5,
+          );
+          continue;
+        }
+        this.sprite(
+          "floor" + w + "," + h + roof,
+          () => platform(w, h, roof),
+          mid(b),
+          Math.round((b.y + b.h) * unit) - h,
+          0,
+        );
       }
-      if (h < 4) {
-        this.shape(s, green, x, 3.65, -5.6, 1.9, 1.9, 0.35, true);
-        this.cup(x, 3.65, -5.37);
-      }
-      for (let j = 0; j < 5; j++)
-        this.shape(
-          s,
-          j % 2 ? 0x47836a : 0x2d6957,
-          x + 2.8 + j * 0.27,
-          -0.7,
-          -3.8,
+    for (const b of l.awnings) {
+      if (!visible(b)) continue;
+      const press = Math.round(
+        4 *
+          Math.sin(
+            (Math.PI * (e.compressed.get(b.id) ?? 0)) / physics.compression,
+          ),
+      );
+      if (detailed) {
+        const height =
+          Math.round(b.h * unit + Math.min(28, b.y * unit)) - press;
+        this.actor(
+          "awning",
+          mid(b),
+          Math.round((b.y + b.h) * unit) - height - press,
           1,
-          1.6 + Math.sin(j),
-          1,
-          true,
+          height,
+          false,
+          b.w * unit,
+        );
+        continue;
+      }
+      this.sprite(
+        "stripe" + b.w + "," + press,
+        () => awning(b.w * unit, press),
+        mid(b),
+        (b.y + b.h) * unit - 26,
+        1,
+      );
+    }
+    const grateBlock = l.grate;
+    if (grateBlock && !e.removed.has(grateBlock.id) && visible(grateBlock))
+      this.sprite(
+        "grate",
+        () => grate(grateBlock.w * unit),
+        mid(grateBlock),
+        grateBlock.y * unit,
+        1,
+      );
+    for (const b of [l.checkpoint, l.secretExit, l.goal]) {
+      if (!b || !visible(b)) continue;
+      const kind =
+        b === l.goal
+          ? "goal"
+          : b === l.secretExit
+            ? "secret"
+            : e.checkpoint
+              ? "active"
+              : "checkpoint";
+      this.sprite(kind, () => marker(kind), mid(b), b.y * unit, 2);
+      if (b === l.goal)
+        this.sprite("bell", () => icon("bell"), mid(b), b.y * unit, 3);
+    }
+    const frame = Math.floor(tick / 6) % 4;
+    for (const b of l.hazards) {
+      if (!visible(b)) continue;
+      if (detailed && b.type === "sign")
+        this.actor("sign", mid(b), b.y * unit - 1, 3, 25);
+      else this.sprite(b.type, () => icon(b.type), mid(b), b.y * unit, 3);
+    }
+    for (const b of e.enemies) {
+      if (!visible(b) || e.removed.has(b.id)) continue;
+      const ex = lerp(b.previousX, b.x) + (b.w * unit) / 2;
+      if (detailed)
+        this.actor("mug", ex, b.y * unit, 4, 34 + (frame % 2), b.direction > 0);
+      else
+        this.sprite(
+          "mug" + frame,
+          () => mug(frame),
+          ex,
+          b.y * unit,
+          4,
+          b.direction < 0,
         );
     }
-  }
-  private barista() {
-    const a = this.hero,
-      skin = 0xe69761;
-    for (const n of [-1, 1]) {
-      this.shoes.push(
-        this.shape(a, brown, n * 0.16, 0.11, 0, 0.29, 0.22, 0.38, true),
-      );
-      this.shape(a, cream, n * 0.305, 0.58, 0, 0.19, 0.35, 0.3, true);
-      this.shape(a, skin, n * 0.31, 0.44, 0.04, 0.17, 0.2, 0.24, true);
-      this.shape(a, brown, n * 0.135, 0.96, 0.295, 0.057, 0.106, 0.06, true);
+    for (const items of [l.collectibles, l.powerUps])
+      for (const b of items) {
+        if (!visible(b) || e.removed.has(b.id)) continue;
+        if (detailed && (b.kind === "bean" || b.kind === "golden_cup")) {
+          this.actor(
+            b.kind,
+            mid(b),
+            b.y * unit - 2 + Math.sin(tick * 0.1 + b.x) * 1.5,
+            4,
+            b.kind === "bean" ? 18 : 25,
+          );
+          continue;
+        }
+        this.sprite(
+          b.kind,
+          () => icon(b.kind),
+          mid(b),
+          b.y * unit + Math.sin(tick * 0.1 + b.x) * 1.5,
+          4,
+        );
+      }
+    const pose: Pose =
+      p.movement === "ButtStomp"
+        ? "stomp"
+        : p.movement === "SpinJump"
+          ? "spin"
+          : !p.grounded
+            ? p.velocity.y > 0
+              ? "jump"
+              : "fall"
+            : Math.abs(p.velocity.x) > 0.1
+              ? "run"
+              : "idle";
+    const phase = pose === "idle" ? Math.floor(tick / 32) % 4 : frame;
+    if (!p.immunity || tick % 6 < 4) {
+      if (detailed) {
+        const cell = poseFrame(pose, phase);
+        const h =
+          pose === "stomp" ? 34 : pose === "idle" ? 48 + (phase % 2) : 51;
+        this.actor(
+          cell,
+          x,
+          y,
+          6,
+          menu ? h * 2 : h,
+          p.facing < 0 !== (pose === "spin" && frame > 1),
+        );
+      } else
+        this.sprite(
+          pose + phase,
+          () => barista(pose, phase),
+          x,
+          y,
+          6,
+          p.facing < 0 !== (pose === "spin" && frame > 1),
+          menu ? 2 : 1,
+        );
     }
-    this.shape(a, green, 0, 0.46, 0, 0.51, 0.54, 0.4);
-    this.shape(a, brass, 0, 0.48, 0.205, 0.15, 0.19, 0.04, true).rotation.z =
-      -0.5;
-    this.shape(a, brown, 0, 1, -0.07, 0.8, 0.72, 0.67, true);
-    this.shape(a, skin, 0, 0.965, 0.07, 0.71, 0.63, 0.54, true);
-    this.shape(a, green, 0, 1.22, 0, 0.82, 0.4, 0.75, true);
-    this.shape(a, green, 0, 1.19, 0.26, 0.87, 0.09, 0.64, true);
-    this.shape(a, brass, 0, 1.31, 0.34, 0.12, 0.12, 0.045, true);
-  }
-  private resize = () => {
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    this.renderer.setSize(innerWidth, innerHeight);
-    this.camera.resize(innerWidth / innerHeight);
-  };
-  draw(game: Game) {
-    const { player: p, tick } = game.world;
-    const x = T.MathUtils.lerp(p.previous.x, p.position.x, game.alpha);
-    const y = T.MathUtils.lerp(p.previous.y, p.position.y, game.alpha);
-    this.hero.position.set(x, y, 0);
-    this.hero.rotation.y =
-      p.facing * 0.55 + (p.movement === "SpinJump" ? tick * 0.32 : 0);
-    this.shoes.forEach(
-      (shoe, i) =>
-        (shoe.position.y =
-          0.11 +
-          (p.grounded
-            ? Math.max(0, Math.sin(tick * 0.38 + i * Math.PI)) *
-              0.019 *
-              Math.abs(p.velocity.x)
-            : 0)),
-    );
-    let floor = -Infinity;
-    for (const b of game.world.level.platforms)
-      if (x >= b.x && x <= b.x + b.w && b.y + b.h <= y)
-        floor = Math.max(floor, b.y + b.h);
-    this.shadow.visible = Number.isFinite(floor);
-    if (this.shadow.visible) this.shadow.position.set(x, floor + 0.015, 0);
-    this.camera.follow(x, y);
-    this.practice.visible = game.world.level === level;
-    this.morning.visible = !this.practice.visible;
-    this.townGroup.position.x = Math.floor(x / 24) * 24;
-    if (this.morning.visible) {
-      this.morning.update(game, x, y);
-      this.camera.position.y = 4 + Math.max(-2, y) * 0.84;
-    }
-    if (game.state === "MAIN_MENU")
-      this.camera.position.x = -this.camera.right * 0.35;
+    for (let i = this.used; i < this.sprites.length; i++)
+      this.sprites[i].visible = false;
     this.renderer.render(this.scene, this.camera);
   }
   dispose() {
     window.removeEventListener("resize", this.resize);
-    for (const mesh of [...this.townGroup.children, ...this.practice.children])
-      if (mesh instanceof T.Mesh && mesh !== this.shadow)
-        mesh.geometry.dispose();
-    this.cube.dispose();
-    this.ball.dispose();
-    this.paints.forEach((m) => m.dispose());
+    for (const m of this.frames.values()) {
+      m.map?.dispose();
+      m.dispose();
+    }
+    this.scene.clear();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

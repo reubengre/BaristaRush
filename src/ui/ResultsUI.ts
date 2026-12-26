@@ -1,3 +1,4 @@
+import { StageRegistry } from "../campaign/StageRegistry";
 import { hz } from "../config/physics";
 import type { Result } from "../systems/ScoringSystem";
 import { LocalScores } from "../storage/LocalScores";
@@ -11,13 +12,24 @@ export class ResultsUI {
   private panel = document.querySelector<HTMLElement>("#results")!;
   private points = document.createElement("strong");
   private elapsed = 0;
-  show(id: string, r?: Result) {
+  show(id: string, r?: Result, best = false) {
     this.panel.hidden = !r;
     if (!r) return;
-    const record = this.scores.submit(id, r.exitType, r.total);
+    const record = this.scores.submit(
+      r.isRanked ? id : id + ":keystone",
+      r.exitType,
+      r.total,
+    );
+    const quota = StageRegistry.get(id)!.totalBeans;
     this.elapsed = 0;
     this.panel.replaceChildren(
-      "Beans " + r.beans + " / 36    •    Golden Cups " + r.cups + " / 3",
+      "Beans " +
+        r.beans +
+        " / " +
+        quota +
+        "    •    Golden Cups " +
+        r.cups +
+        " / 3",
       document.createElement("br"),
       time(r.tick) +
         "    •    Stomps " +
@@ -27,7 +39,9 @@ export class ResultsUI {
         "    •    Exit +" +
         r.exitBonus,
       this.points,
-      record ? "★ Personal Best" : "",
+      best || record ? "★ Personal Best" : "",
+      document.createElement("br"),
+      r.isRanked ? "Ranked" : "Keystone Modified (Unranked)",
     );
   }
   draw(r: Result, ms: number) {

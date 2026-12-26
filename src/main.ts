@@ -13,7 +13,7 @@ const view = new GameRenderer();
 const loop = new GameLoop((ms) => {
   const stateBeforePoll = game.state;
   const previousWorld = game.world;
-  controller.poll(game, controller.current(), reset);
+  controller.poll(game, controller.current(), reset, ui.navigate);
   game.frame(
     game.state === stateBeforePoll && game.world === previousWorld ? ms : 0,
   );

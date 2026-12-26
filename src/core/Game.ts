@@ -1,3 +1,4 @@
+import type { Keystone } from "../campaign/Keystones";
 import { Player, World } from "../simulation/World";
 import type { LevelDefinition } from "../levels/LevelDefinition";
 import { level } from "../levels/testLevel";
@@ -5,12 +6,13 @@ import { Clock } from "./GameLoop";
 import { InputManager } from "../input/InputManager";
 const allowed = {
   BOOT: ["MAIN_MENU"],
-  MAIN_MENU: ["LEVEL_LOADING"],
+  MAIN_MENU: ["LEVEL_LOADING", "OVERWORLD"],
+  OVERWORLD: ["MAIN_MENU", "LEVEL_LOADING"],
   LEVEL_LOADING: ["PLAYING", "MAIN_MENU"],
   PLAYING: ["PAUSED", "DEAD", "LEVEL_COMPLETE", "LEVEL_LOADING"],
-  PAUSED: ["PLAYING", "LEVEL_LOADING", "MAIN_MENU"],
-  DEAD: ["LEVEL_LOADING", "MAIN_MENU"],
-  LEVEL_COMPLETE: ["LEVEL_LOADING", "MAIN_MENU"],
+  PAUSED: ["PLAYING", "LEVEL_LOADING", "MAIN_MENU", "OVERWORLD"],
+  DEAD: ["LEVEL_LOADING", "MAIN_MENU", "OVERWORLD"],
+  LEVEL_COMPLETE: ["LEVEL_LOADING", "MAIN_MENU", "OVERWORLD"],
 } as const;
 export type State = keyof typeof allowed;
 export class StateMachine {
@@ -25,6 +27,7 @@ export class StateMachine {
   }
 }
 export class Game {
+  selectedKeys: readonly Keystone[] = [];
   private machine = new StateMachine();
   get state() {
     return this.machine.state;
@@ -35,6 +38,10 @@ export class Game {
   alpha = 0;
   constructor() {
     this.machine.transition("MAIN_MENU");
+  }
+  overworld() {
+    this.machine.transition("OVERWORLD");
+    this.input.clear();
   }
   menu() {
     this.machine.transition("MAIN_MENU");
@@ -55,10 +62,15 @@ export class Game {
     this.alpha = 0;
     this.machine.transition("PLAYING");
   }
-  restart(selected: LevelDefinition = this.world.level) {
+  restart(
+    selected?: LevelDefinition,
+    keys: readonly Keystone[] = selected
+      ? []
+      : this.world.rules.activeKeystones,
+  ) {
     this.machine.transition("LEVEL_LOADING");
     this.input.clear();
-    this.world = new World(selected);
+    this.world = new World(selected ?? this.world.source, keys);
     this.clock = new Clock();
     this.alpha = 0;
     this.machine.transition("PLAYING");
