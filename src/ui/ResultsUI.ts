@@ -41,7 +41,7 @@ export class ResultsUI {
       this.points,
       best || record ? "★ Personal Best" : "",
       document.createElement("br"),
-      r.isRanked ? "Ranked" : "Keystone Modified (Unranked)",
+      r.isRanked ? "Ranked" : "Unranked (Keystone Active)",
     );
   }
   draw(r: Result, ms: number) {

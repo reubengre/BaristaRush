@@ -1,3 +1,7 @@
+import { ReplayRecorder } from "../replay/ReplayRecorder";
+import type { ReplayPlayer } from "../replay/ReplayPlayer";
+import type { GhostKind } from "../replay/ReplayTypes";
+import { StageRegistry } from "../campaign/StageRegistry";
 import type { Keystone } from "../campaign/Keystones";
 import { Player, World } from "../simulation/World";
 import type { LevelDefinition } from "../levels/LevelDefinition";
@@ -27,6 +31,9 @@ export class StateMachine {
   }
 }
 export class Game {
+  private recorder?: ReplayRecorder;
+  ghosts = new Map<GhostKind, ReplayPlayer>();
+  loadGhosts?: (id: string) => Map<GhostKind, ReplayPlayer>;
   overlay = false;
   setOverlay(open: boolean) {
     this.overlay = open;
@@ -53,6 +60,8 @@ export class Game {
     this.machine.transition("MAIN_MENU");
     this.input.clear();
     this.world = new World(level);
+    this.ghosts.clear();
+    this.recorder = undefined;
     this.alpha = 0;
   }
   retry() {
@@ -77,6 +86,11 @@ export class Game {
     this.machine.transition("LEVEL_LOADING");
     this.input.clear();
     this.world = new World(selected ?? this.world.source, keys);
+    const id = this.world.level.id;
+    this.recorder = StageRegistry.has(id)
+      ? new ReplayRecorder(id, this.world.rules.activeKeystones)
+      : undefined;
+    this.ghosts = (this.recorder && this.loadGhosts?.(id)) || new Map();
     this.clock = new Clock();
     this.alpha = 0;
     this.machine.transition("PLAYING");
@@ -95,7 +109,17 @@ export class Game {
     if (this.overlay || this.state !== "PLAYING") return;
     this.alpha = this.clock.advance(ms, () => {
       if (this.overlay || this.state !== "PLAYING") return;
-      const result = this.world.step(this.input.sample());
+      const input = this.input.sample();
+      this.recorder?.record(input);
+      const result = this.world.step(input);
+      for (const [kind, ghost] of this.ghosts)
+        if (!ghost.step()) this.ghosts.delete(kind);
+      const summary = this.world.entities.result;
+      if (summary && this.recorder)
+        this.world.entities.result = Object.freeze({
+          ...summary,
+          replay: this.recorder.finish(),
+        });
       if (result) {
         this.machine.transition(result);
         this.input.clear();

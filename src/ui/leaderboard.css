@@ -1,0 +1,62 @@
+.leaderboard {
+  background: #153532;
+  color: #fff1ca;
+  border: 3px solid #241b18;
+  box-shadow: inset 0 0 0 2px #518368;
+  margin-top: 10px;
+  padding: 10px;
+  font: bold 12px/1.65 monospace;
+  text-align: left;
+}
+.leaderboard h3 {
+  color: #ffcb60;
+  margin: 0;
+  text-transform: uppercase;
+  font-size: 14px;
+}
+.ranks > div {
+  display: grid;
+  grid-template-columns: 2ch minmax(3ch, 1fr) 3ch 8ch 8ch 1ch;
+  gap: 0.5ch;
+  border-bottom: 1px solid #386356;
+}
+.ranks span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ranks > div:first-child {
+  color: #ffcb60;
+}
+.ranks small {
+  display: block;
+  color: #85efbd;
+  font: inherit;
+  letter-spacing: normal;
+}
+.leaderboard select,
+.leaderboard input,
+.leaderboard form button {
+  font: inherit;
+  padding: 5px;
+  background: #fff1ca;
+  color: #241b18;
+  border: 2px solid #241b18;
+  margin: 3px 0;
+  box-shadow: none;
+}
+.leaderboard form button {
+  background: #ffcb60;
+}
+.leaderboard input {
+  width: 55%;
+}
+.leaderboard output {
+  display: block;
+}
+@media (max-width: 430px) {
+  .leaderboard {
+    font-size: 10px;
+    padding: 6px;
+  }
+}

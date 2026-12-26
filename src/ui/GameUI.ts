@@ -1,3 +1,4 @@
+import { LeaderboardPanel } from "./LeaderboardPanel";
 import { DialogueUI } from "./DialogueUI";
 import { credits } from "./EndingUI";
 import { OverworldUI } from "./OverworldUI";
@@ -53,6 +54,7 @@ function setupFullscreen(signal: AbortSignal) {
 export class GameUI {
   private dialogue: DialogueUI;
   private bar = document.createElement("div");
+  private leaderboard: LeaderboardPanel;
   private save = new SaveManager();
   private map = document.querySelector<HTMLButtonElement>("#map")!;
   private overworld: OverworldUI;
@@ -79,12 +81,14 @@ export class GameUI {
     document.body.append(this.bar);
     signal.addEventListener("abort", () => this.bar.remove());
     this.dialogue = new DialogueUI(game, this.save, reset, signal);
+    this.leaderboard = new LeaderboardPanel(game, this.save);
     this.overworld = new OverworldUI(
       game,
       this.save,
       reset,
       signal,
       this.dialogue,
+      this.leaderboard,
     );
     this.map.addEventListener("click", () => game.overworld(), { signal });
     setupFullscreen(signal);
@@ -208,6 +212,12 @@ export class GameUI {
           ? this.save.record(world.level.id, result)
           : false,
       );
+      if (complete && campaign && result)
+        this.leaderboard.mount(
+          document.querySelector("#results")!,
+          world.level.id,
+          result,
+        );
     }
     this.touch();
     const { entities: e } = world;

@@ -1,0 +1,8 @@
+name = "barista-rush-relay"
+main = "src/index.ts"
+compatibility_date = "2025-06-01"
+
+[vars]
+REPOSITORY = "reubengre/BaristaRush"
+BRANCH = "leaderboards"
+ALLOWED_ORIGIN = "https://reubengre.github.io"

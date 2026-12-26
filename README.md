@@ -74,3 +74,9 @@ Choose **District Map** to meet Shon. Press Enter or Space, click or tap to fini
 Each of the first three districts opens a boss fight as soon as you reach it. Use the gate buttons above the routes in any order. Dodge the orange warnings, then land on the green hatch. After the Siren slams, use Spin Jump or a heavy dive. A diamond in the boss bar indicates cream protection. Decaf Hazard removes it. Losing or restarting resets the encounter.
 
 Break three unique seals to enter the tower. Win there to earn the Champion crown, see credits and review your collection. Replaying the finale lets you see the ending again.
+
+## Phase 5 · Ghost races and ranked boards
+
+Choose **Race ghost** on a District Map stage card or the results screen. Auto uses the loaded leader, then your ranked personal best. PB is emerald and #1 is gold. Choose Both or None to override. A new ranked score saves a local replay automatically within the recording limits. Previous scores without replays need a new matching or better run.
+
+Online Top 5 and voluntary **Submit run** use a separately configured [Cloudflare relay](worker/README.md). Submitting shares a public alias, results and input log. Modified runs cannot be submitted. Local play needs no credentials or relay. The landing menu also supports fullscreen where available.

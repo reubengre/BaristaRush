@@ -49,3 +49,9 @@ Run the three npm checks above. bossSystem.test.ts compares deterministic attack
 3. Check each district unlock. Win in reverse order. Reload after each seal and check that repeat victories leave the count unchanged. Verify Joel is locked until 3/3.
 4. Dodge charge and mug arcs, ride out steam on the pallets, avoid marked drops and time the Siren's three landings. Try a spin counter after the slam. Check cream absorption, Decaf Hazard, retry and pause on each device.
 5. Confirm three final phases, reveal, resolution, stats and credits. Check both return buttons on separate clears and confirm the crown persists. Check HUD and touch targets in landscape and narrow portrait.
+
+## Phase 5 checks
+
+Run npm run typecheck, npm run test and npm run build at the root. The Worker is in the typecheck. Node suites cover packing and rejection, both exits with identical positions and results, independent Worlds, catch-up and restart, PB persistence and eviction, Worker replay validation, sorting, network failures and mock GitHub conflicts.
+
+For a local relay see worker/README.md. Complete a ranked stage, submit a name, then verify rank, score, time, exit and replay marker on the map and results. Try None, PB, #1 and Both. Pause, switch stages, retry from a checkpoint and restart. Confirm emerald and gold labels and no effects on pickups or camera. Reload after disconnecting the relay and confirm cached playback. Activate a Keystone and verify submission is unavailable. Check that an earlier save retains its story flags, scores and cups. With no relay URL, verify the local PB on a second launch.

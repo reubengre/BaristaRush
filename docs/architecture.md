@@ -70,3 +70,13 @@ A new World creates fresh Boss state when the level supplies a spec. After movem
 GameUI owns story transitions. DialogueUI opens a modal over the map or arena, freezes Game.frame and clears held actions, pending edges and the jump buffer on both boundaries. Gamepad polling observes buttons without dispatch during overlays. The typewriter uses presentation time. Victory is saved before debrief and credits.
 
 Schema 2 retains the original storage key for discovery. A version 1 read normalizes the existing selection, Keystone toggles and all registered records before writing version 2 with empty defeatedBosses and seenScenes and a false campaignComplete flag. Subsequent reads whitelist and deduplicate seals and scenes and reject a completion flag without three seals. Blocked writes leave the migrated session playable.
+
+## Phase 5 · Replay and boards
+
+Game samples once per fixed tick and feeds the same frame to the recorder and World. The JSON replay carries stageId, rulesetVersion, activeKeystones and consecutive [duration, mask] pairs. Bits 0–1 store move plus one. Bits 2–6 are jump, held, spin, sprint and stomp. Pauses and dialogue add no frames. A checkpoint death implies a zero-tick respawn before the next input. A full restart replaces the recorder and every ghost. Version br-5.1 covers the current physics, input, collision, scoring and stage definitions. Bump RULESET_VERSION whenever a change could affect deterministic output.
+
+A ReplayPlayer owns a new World and advances once per live tick. Only the renderer reads its position. Ghosts sample the actor frames with the existing nearest-filter sprite cache and independent tinted materials. Auto chooses a loaded #1, then the local PB. The selection is sampled at launch. A late response applies to the next start. No live network call blocks play.
+
+The v2 campaign ledger remains unchanged. Separate barista:pb:<id> keys store highest-ranked-score replays with faster tie breaks. They are independent of the ledger's fastest time. The codec limits logs to 36,000 ticks, 4,096 pairs and 48 KiB. Oversize runs retain normal game results without a shareable replay. Quota pressure evicts replaceable barista:top:<id> boards first, then other ghost payloads. Session copies remain available after storage denial.
+
+The optional VITE_LEADERBOARD_URL points to a separately deployed Worker. Submissions require an explicit action and a ranked run. Only the Worker holds the GitHub credential. See worker/README.md for setup. The relay checks the origin, bounds and ruleset, verifies the actual result by replay, and updates five entries using GitHub Contents SHA concurrency control. A three-second client timeout leaves cached boards and local runs playable.

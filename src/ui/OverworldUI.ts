@@ -29,6 +29,7 @@ export class OverworldUI {
     private reset: () => void,
     signal: AbortSignal,
     private dialogue: DialogueUI,
+    private leaderboard: import("./LeaderboardPanel").LeaderboardPanel,
   ) {
     game.selectedKeys = save.data.activeKeystones;
     this.root.addEventListener(
@@ -197,5 +198,6 @@ export class OverworldUI {
  </div>
  <footer><button data-action="keys">◆ Keystones · ${activeKeystones.length}/4</button><span>${this.save.sessionOnly ? "Session only · " : ""}Gold paths lead to secret stages</span></footer>
  </div>`;
+    this.leaderboard.mount(this.root.querySelector(".stage-info")!, n.id);
   }
 }

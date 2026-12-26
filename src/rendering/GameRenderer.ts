@@ -1,3 +1,4 @@
+import { poseOf, drawGhost } from "./GhostRenderer";
 import { drawBoss } from "./BossScene";
 import { districts, type District } from "../campaign/Districts";
 import { districtArt, tiles, fittings } from "./DistrictScene";
@@ -14,7 +15,7 @@ import type { Game } from "../core/Game";
 import { physics } from "../config/physics";
 import { CameraController, unit } from "./CameraController";
 import { Pixels } from "./Pixels";
-import { awning, barista, icon, mug, type Pose } from "./Sprites";
+import { awning, barista, icon, mug } from "./Sprites";
 import { sunset, skyline, cafe, railing, platform } from "./Street";
 import { marker, grate } from "./MorningScene";
 
@@ -220,7 +221,7 @@ export class GameRenderer {
     layer("shops", this.shops, 0.46, ground - 37 - (y + ground) * 0.48, -8);
     layer("fence", this.fence, 0.78, ground - 19 - (y + ground) * 0.78, -7);
   }
-  draw({ world, alpha, state }: Game) {
+  draw({ world, alpha, state, ghosts }: Game) {
     if (state === "OVERWORLD") return;
     this.used = 0;
     const { level: l, player: p, entities: e, tick } = world;
@@ -386,18 +387,19 @@ export class GameRenderer {
         );
       }
     if (world.boss) drawBoss(world.boss, tick, this.sprite.bind(this));
-    const pose: Pose =
-      p.movement === "ButtStomp"
-        ? "stomp"
-        : p.movement === "SpinJump"
-          ? "spin"
-          : !p.grounded
-            ? p.velocity.y > 0
-              ? "jump"
-              : "fall"
-            : Math.abs(p.velocity.x) > 0.1
-              ? "run"
-              : "idle";
+    for (const [kind, ghost] of ghosts) {
+      const runner = ghost.world.player;
+      drawGhost(
+        this.sprite.bind(this),
+        kind,
+        runner,
+        lerp(runner.previous.x, runner.position.x),
+        lerp(runner.previous.y, runner.position.y),
+        tick,
+        detailed,
+      );
+    }
+    const pose = poseOf(p);
     const phase = pose === "idle" ? Math.floor(tick / 32) % 4 : frame;
     if (!p.immunity || tick % 6 < 4) {
       if (detailed) {

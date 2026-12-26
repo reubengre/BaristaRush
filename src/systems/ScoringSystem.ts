@@ -28,6 +28,8 @@ export function score(
     total: beans + 10 * cups + stomps + timeBonus + exitBonus,
   });
 }
-export type Result = ReturnType<typeof score>;
+export type Result = ReturnType<typeof score> & {
+  readonly replay?: import("../replay/ReplayTypes").ReplayData;
+};
 
 export type RunSummary = Result;

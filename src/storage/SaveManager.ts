@@ -1,10 +1,13 @@
+import { validReplay } from "../replay/ReplayCodec";
+import type { ReplayData } from "../replay/ReplayTypes";
 import { seals, type Seal, type BossId } from "../entities/Boss";
 import { gateOpen } from "../campaign/CampaignGraph";
 import { scripts, type Scene } from "../story/scripts";
 import { StageRegistry } from "../campaign/StageRegistry";
 import { keystones, type Keystone } from "../campaign/Keystones";
 import type { RunSummary } from "../systems/ScoringSystem";
-type Store = Pick<Storage, "getItem" | "setItem">;
+type Store = Pick<Storage, "getItem" | "setItem"> &
+  Partial<Pick<Storage, "removeItem">>;
 export interface StageRecord {
   standardCleared: boolean;
   secretCleared: boolean;
@@ -126,6 +129,70 @@ export class SaveManager {
     this.data.lastSelectedStageId = id;
     this.write();
   }
+  private ghosts = new Map<
+    string,
+    { score: number; tick: number; replay: ReplayData }
+  >();
+  ghost(id: string) {
+    const score = this.data.records[id]?.bestRankedScore;
+    if (score == null) return;
+    const current = this.ghosts.get(id);
+    if (current?.score === score) return current;
+    try {
+      const text = this.storage().getItem("barista:pb:" + id);
+      if (!text || text.length > 50000) return;
+      const g = JSON.parse(text);
+      if (
+        g?.score === score &&
+        validReplay(g.replay, id) &&
+        !g.replay.activeKeystones.length &&
+        g.tick ===
+          g.replay.runs.reduce(
+            (sum: number, [n]: [number, number]) => sum + n,
+            0,
+          )
+      ) {
+        this.ghosts.set(id, g);
+        return this.ghosts.get(id);
+      }
+    } catch {}
+  }
+  private saveGhost(id: string, run: RunSummary) {
+    if (
+      !run.replay ||
+      !validReplay(run.replay, id) ||
+      run.replay.activeKeystones.length
+    )
+      return;
+    const existing = this.ghost(id);
+    if (existing && existing.tick <= run.tick) return;
+    const ghost = { score: run.total, tick: run.tick, replay: run.replay };
+    this.ghosts.set(id, ghost);
+    const text = JSON.stringify(ghost);
+    if (text.length > 50000) return;
+    try {
+      const store = this.storage();
+      const write = () => store.setItem("barista:pb:" + id, text);
+      try {
+        write();
+        return;
+      } catch {}
+      // Evict disposable online caches before other PB payloads. Never evict progress.
+      if (store.removeItem)
+        for (const prefix of ["barista:top:", "barista:pb:"])
+          for (const other of StageRegistry.keys()) {
+            const key = prefix + other;
+            if (other === id && prefix === "barista:pb:") continue;
+            if (store.getItem(key)) {
+              store.removeItem(key);
+              try {
+                write();
+                return;
+              } catch {}
+            }
+          }
+    } catch {}
+  }
   record(id: string, run: RunSummary) {
     const stage = StageRegistry.get(id);
     if (!stage) return false;
@@ -148,6 +215,7 @@ export class SaveManager {
         record.goldenCupsFound.push(item.id);
     }
     this.select(id);
+    if (ranked && record.bestRankedScore === run.total) this.saveGhost(id, run);
     return improved;
   }
   totals() {
