@@ -27,6 +27,12 @@ export class StateMachine {
   }
 }
 export class Game {
+  overlay = false;
+  setOverlay(open: boolean) {
+    this.overlay = open;
+    this.input.clear();
+    this.world.player.buffer = 0;
+  }
   selectedKeys: readonly Keystone[] = [];
   private machine = new StateMachine();
   get state() {
@@ -86,9 +92,9 @@ export class Game {
     }
   }
   frame(ms: number) {
-    if (this.state !== "PLAYING") return;
+    if (this.overlay || this.state !== "PLAYING") return;
     this.alpha = this.clock.advance(ms, () => {
-      if (this.state !== "PLAYING") return;
+      if (this.overlay || this.state !== "PLAYING") return;
       const result = this.world.step(this.input.sample());
       if (result) {
         this.machine.transition(result);

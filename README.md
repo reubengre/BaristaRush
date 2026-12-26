@@ -63,6 +63,14 @@ Open **Keystones** on the map. Combine any of the following before playing. Acti
 - **No Safety Net** removes the checkpoint.
 - **Decaf Hazard** speeds up mug patrols by 25% and removes cream shields.
 
-All modified runs are unranked. They still unlock routes and contribute to collection totals. The stage card keeps separate best scores and fastest clears for ranked and modified runs. Map beans sum each stage's best single-run count. Cups are unique across completed runs. Saves and selection are local to the current browser and origin. Storage denial or quota failure leaves the current session playable. No online services, bosses or finale gate are included.
+All modified runs are unranked. They still unlock routes and contribute to collection totals. The stage card keeps separate best scores and fastest clears for ranked and modified runs. Map beans sum each stage's best single-run count. Cups are unique across completed runs. Saves and selection are local to the current browser and origin. Storage denial or quota failure leaves the current session playable. No online services are required.
 
 See [architecture](docs/architecture.md), [testing](docs/testing.md), [art direction](docs/art-direction.md), [game design](BaristaRush.md) and [technical design](TECHNICAL_DESIGN.md).
+
+## Phase 4 · The Triple-Sealed Gate
+
+Choose **District Map** to meet Shon. Press Enter or Space, click or tap to finish a line, then advance. Escape or Skip ends a scene. Finished and skipped introductions stay dismissed on this browser. The existing campaign save upgrades automatically.
+
+Each of the first three districts opens a boss fight as soon as you reach it. Use the gate buttons above the routes in any order. Dodge the orange warnings, then land on the green hatch. After the Siren slams, use Spin Jump or a heavy dive. A diamond in the boss bar indicates cream protection. Decaf Hazard removes it. Losing or restarting resets the encounter.
+
+Break three unique seals to enter the tower. Win there to earn the Champion crown, see credits and review your collection. Replaying the finale lets you see the ending again.
