@@ -1,3 +1,11 @@
+import {
+  artFrame,
+  poseFrame,
+  ready,
+  street,
+  masonry,
+  type Cell,
+} from "./StreetApproach";
 import * as T from "three";
 import type { Game } from "../core/Game";
 import { physics } from "../config/physics";
@@ -27,7 +35,7 @@ export class GameRenderer {
   }
   private resize = () => {
     this.camera.resize();
-    this.renderer.setSize(this.camera.right, this.camera.top, false);
+    this.renderer.setSize(this.camera.right * 2, this.camera.top * 2, false);
   };
   private sprite(
     key: string,
@@ -45,7 +53,11 @@ export class GameRenderer {
       texture.colorSpace = T.SRGBColorSpace;
       texture.magFilter = texture.minFilter = T.NearestFilter;
       texture.generateMipmaps = false;
-      material = new T.SpriteMaterial({ map: texture, depthWrite: false });
+      material = new T.SpriteMaterial({
+        map: texture,
+        depthWrite: false,
+        alphaTest: 0.47,
+      });
       this.frames.set(key, material);
     }
     let sprite = this.sprites[this.used++];
@@ -79,6 +91,67 @@ export class GameRenderer {
         this.frames.set(reflected, left);
       }
       sprite.material = left;
+    }
+    return sprite;
+  }
+  private actor(
+    name: Cell,
+    x: number,
+    y: number,
+    z: number,
+    height: number,
+    flip = false,
+    width?: number,
+  ) {
+    const sprite = this.sprite(
+      "street-" + name,
+      () => artFrame(name),
+      x,
+      y,
+      z,
+      flip,
+    );
+    sprite.scale.set(
+      width ?? Math.round((sprite.scale.x * height) / sprite.scale.y),
+      height,
+      1,
+    );
+    sprite.position.x = Math.round(x * 2) / 2;
+  }
+  private approach(x: number, y: number, menu: boolean) {
+    const camera = this.camera;
+    const width = Math.ceil(
+      Math.max(camera.right, (camera.top * 16) / 9) * 1.05,
+    );
+    const height = Math.ceil((width * 9) / 16);
+    const offset = menu ? 0 : Math.floor(x * 0.12);
+    const base =
+      camera.position.y +
+      Math.max(
+        camera.top - height,
+        Math.round(
+          camera.top * 0.84 -
+            height * 0.845 -
+            Math.max(0, y - 2.35 * unit) * 0.13,
+        ),
+      );
+    for (let i = -(offset % width); i < camera.right; i += width) {
+      const sprite = this.sprite(
+        "cafe-street",
+        street,
+        camera.position.x + i + width / 2,
+        base,
+        -5,
+      );
+      sprite.scale.set(width, height, 1);
+      sprite.position.x = camera.position.x + i + width / 2;
+    }
+    for (const location of [-4, 13, 42, 70, 98]) {
+      const pos = location * unit + x * 0.08;
+      if (Math.abs(pos - x) < camera.right) {
+        this.actor("crates", pos, 0, -1, 27);
+        this.actor("plant", pos - 21, 1, -2, 34);
+      }
     }
   }
   private backdrop() {
@@ -115,8 +188,11 @@ export class GameRenderer {
     const x = lerp(p.previous.x, p.position.x),
       y = lerp(p.previous.y, p.position.y);
     const menu = state === "MAIN_MENU";
-    this.camera.follow(x, y, menu);
-    this.backdrop();
+    const detailed =
+      ready() && (menu || (l.acts.length > 0 && p.position.x < l.acts[1].x));
+    this.camera.follow(x, y, menu, detailed);
+    if (detailed) this.approach(x, y, menu);
+    else this.backdrop();
     const visible = (b: { x: number; w: number }) =>
       unit * (b.x + b.w) >= this.camera.position.x - 24 &&
       unit * b.x <= this.camera.position.x + this.camera.right + 24;
@@ -127,6 +203,18 @@ export class GameRenderer {
         const w = Math.round(b.w * unit),
           h = Math.round(b.h * unit),
           roof = blocks === l.roofs;
+        if (detailed) {
+          this.sprite(
+            "stone-" + w + "," + h,
+            () => masonry(w, h),
+            mid(b),
+            Math.round((b.y + b.h) * unit) - h,
+            0,
+            false,
+            0.5,
+          );
+          continue;
+        }
         this.sprite(
           "floor" + w + "," + h + roof,
           () => platform(w, h, roof),
@@ -143,6 +231,20 @@ export class GameRenderer {
             (Math.PI * (e.compressed.get(b.id) ?? 0)) / physics.compression,
           ),
       );
+      if (detailed) {
+        const height =
+          Math.round(b.h * unit + Math.min(28, b.y * unit)) - press;
+        this.actor(
+          "awning",
+          mid(b),
+          Math.round((b.y + b.h) * unit) - height - press,
+          1,
+          height,
+          false,
+          b.w * unit,
+        );
+        continue;
+      }
       this.sprite(
         "stripe" + b.w + "," + press,
         () => awning(b.w * unit, press),
@@ -175,22 +277,40 @@ export class GameRenderer {
         this.sprite("bell", () => icon("bell"), mid(b), b.y * unit, 3);
     }
     const frame = Math.floor(tick / 6) % 4;
-    for (const b of l.hazards)
-      if (visible(b))
-        this.sprite(b.type, () => icon(b.type), mid(b), b.y * unit, 3);
-    for (const b of e.enemies)
-      if (visible(b) && !e.removed.has(b.id))
+    for (const b of l.hazards) {
+      if (!visible(b)) continue;
+      if (detailed && b.type === "sign")
+        this.actor("sign", mid(b), b.y * unit - 1, 3, 25);
+      else this.sprite(b.type, () => icon(b.type), mid(b), b.y * unit, 3);
+    }
+    for (const b of e.enemies) {
+      if (!visible(b) || e.removed.has(b.id)) continue;
+      const ex = lerp(b.previousX, b.x) + (b.w * unit) / 2;
+      if (detailed)
+        this.actor("mug", ex, b.y * unit, 4, 34 + (frame % 2), b.direction > 0);
+      else
         this.sprite(
           "mug" + frame,
           () => mug(frame),
-          lerp(b.previousX, b.x) + (b.w * unit) / 2,
+          ex,
           b.y * unit,
           4,
           b.direction < 0,
         );
+    }
     for (const items of [l.collectibles, l.powerUps])
       for (const b of items) {
         if (!visible(b) || e.removed.has(b.id)) continue;
+        if (detailed && (b.kind === "bean" || b.kind === "golden_cup")) {
+          this.actor(
+            b.kind,
+            mid(b),
+            b.y * unit - 2 + Math.sin(tick * 0.1 + b.x) * 1.5,
+            4,
+            b.kind === "bean" ? 18 : 25,
+          );
+          continue;
+        }
         this.sprite(
           b.kind,
           () => icon(b.kind),
@@ -212,16 +332,30 @@ export class GameRenderer {
               ? "run"
               : "idle";
     const phase = pose === "idle" ? Math.floor(tick / 32) % 4 : frame;
-    if (!p.immunity || tick % 6 < 4)
-      this.sprite(
-        pose + phase,
-        () => barista(pose, phase),
-        x,
-        y,
-        6,
-        p.facing < 0 !== (pose === "spin" && frame > 1),
-        menu ? 2 : 1,
-      );
+    if (!p.immunity || tick % 6 < 4) {
+      if (detailed) {
+        const cell = poseFrame(pose, phase);
+        const h =
+          pose === "stomp" ? 34 : pose === "idle" ? 48 + (phase % 2) : 51;
+        this.actor(
+          cell,
+          x,
+          y,
+          6,
+          menu ? h * 2 : h,
+          p.facing < 0 !== (pose === "spin" && frame > 1),
+        );
+      } else
+        this.sprite(
+          pose + phase,
+          () => barista(pose, phase),
+          x,
+          y,
+          6,
+          p.facing < 0 !== (pose === "spin" && frame > 1),
+          menu ? 2 : 1,
+        );
+    }
     for (let i = this.used; i < this.sprites.length; i++)
       this.sprites[i].visible = false;
     this.renderer.render(this.scene, this.camera);

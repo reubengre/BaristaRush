@@ -1,3 +1,4 @@
+import { artFrame, ready } from "../rendering/StreetApproach";
 import type { World } from "../simulation/World";
 import { physics } from "../config/physics";
 import {
@@ -13,11 +14,17 @@ import { time } from "./ResultsUI";
 
 const coral = "#ff5041",
   cocoa = "#502c28";
-function panel(a: Pixels, x: number, y: number, w: number, h: number) {
-  a.box(x + 2, y + 2, w, h, ink);
-  a.frame(x, y, w, h, "#b76538");
-  a.frame(x + 2, y + 2, w - 4, h - 4, cocoa);
-  a.box(x + 2, y + 1, w - 4, 1, gold);
+function outlined(
+  a: Pixels,
+  x: number,
+  y: number,
+  word: string,
+  color: string,
+) {
+  for (let j = -2; j <= 2; j++)
+    for (let i = -2; i <= 2; i++) label(a, x + i, y + j, word, ink, 2);
+  label(a, x + 1, y, word, color, 2);
+  label(a, x, y, word, color, 2);
 }
 export function logo() {
   const a = new Pixels(144, 53);
@@ -35,7 +42,8 @@ export function logo() {
 }
 
 export class PixelHUD {
-  private art = new Pixels(400, 52);
+  private art = new Pixels(800, 116);
+  private crest?: Pixels;
   private player?: World["player"];
   private previous = 0;
   private until = 0;
@@ -47,10 +55,13 @@ export class PixelHUD {
     const { entities: e, tick, player: p } = w;
     const a = this.art;
     const width = Math.max(
-      350,
-      Math.floor(innerWidth / Math.max(1, Math.round(innerWidth / 440))),
+      680,
+      Math.min(1050, Math.round((innerWidth / innerHeight) * 465)),
     );
-    if (a.w !== width) a.canvas.width = a.w = width;
+    if (a.w !== width) {
+      a.canvas.width = a.w = width;
+      a.ctx.imageSmoothingEnabled = false;
+    }
     a.ctx.clearRect(0, 0, a.w, a.h);
     const act =
       w.level.acts.filter((b) => b.x <= p.position.x).at(-1)?.act ?? 1;
@@ -69,96 +80,86 @@ export class PixelHUD {
       this.until = tick + 120;
     }
     this.previous = count;
-    panel(a, 5, 5, 126, 37);
-    const palette = { r: coral, w: ivory, b: "#b52c35", k: ink };
-    for (let i = 0; i < 3; i++) {
-      const filled = i === 0 || (i === 1 && p.tier === 3) || p.espresso > 0;
-      a.pattern(
-        11 + 14 * i,
-        11,
-        [
-          ".kkk..kkk.",
-          "kwwwkkrrrk",
-          "kwrrrrrrrk",
-          "krrrrrrrbk",
-          ".krrrrrbk.",
-          "..krrrbk..",
-          "...krbk...",
-          "....kk....",
-        ],
-        filled ? palette : { r: "#815048", w: "#a56750", b: "#5e3839", k: ink },
+    if (ready()) {
+      this.crest ??= artFrame("crest");
+      a.ctx.drawImage(this.crest.canvas, 16, 17, 58, 66);
+    }
+    const filled = p.espresso ? 7 : p.tier === 3 ? 6 : 5;
+    for (let i = 0; i < 7; i++) {
+      const x = 82 + i * 22;
+      const hearts = [
+        ".kkk..kkk.",
+        "kwwwkkwwwk",
+        "kwrrrrrrwk",
+        "kwrwrrrrwk",
+        "kwrrrrrbwk",
+        ".kwrrrbwk.",
+        "..kwrbwk..",
+        "...kwwk...",
+        "....kk....",
+      ];
+      const palette: Record<string, string> = {
+        k: ink,
+        w: ivory,
+        r: i < filled ? coral : "#574c52",
+        b: i < filled ? "#a82c32" : "#403339",
+      };
+      hearts.forEach((row, j) =>
+        [...row].forEach((c, n) => {
+          if (palette[c]) a.box(x + n * 2, 21 + j * 2, 2, 2, palette[c]);
+        }),
       );
     }
-    a.pattern(
-      53,
-      9,
-      [
-        "...yyyyy...",
-        "yyygggggyyy",
-        "yggghgggggy",
-        "yggghgggggy",
-        "yghhhhhhhgy",
-        "yggghgggggy",
-        ".ygghggggy.",
-        ".ygggggggy.",
-        "..ygggggy..",
-        "...ygggy...",
-        "....yyy....",
-      ],
-      {
-        y: gold,
-        g: p.tier === 3 ? jade : pine,
-        h: p.tier === 3 ? ivory : "#52b88a",
-      },
-    );
+    outlined(a, 82, 46, "BEANS", gold);
+    outlined(a, 147, 46, String(e.beans).padStart(2, "0") + "/36", "#fffdf5");
     for (let i = 0; i < 3; i++) {
-      const x = 73 + i * 17;
-      a.frame(x, 10, 14, 12, ink, "#d38a4a");
-      if (e.removed.has("cup-" + (i + 1)))
-        a.pattern(
-          x + 2,
-          12,
-          [
-            "....y....",
-            "...yyy...",
-            "yyyyyyyyy",
-            ".yyyyyyy.",
-            "..yyyyy..",
-            "..yyyyy..",
-            ".yyy.yyy.",
-            ".y.....y.",
-          ],
-          { y: gold },
+      const x = 83 + 30 * i;
+      for (const side of [0, 1]) {
+        const left = x + side * 23;
+        a.box(left - 2, 65, 7, 19, ink);
+        for (const j of [65, 77]) a.box(left + (side ? -5 : -2), j, 10, 7, ink);
+        a.box(left, 67, 3, 15, ivory);
+        for (const j of [67, 79]) a.box(left + (side ? -3 : 0), j, 6, 3, ivory);
+      }
+      if (e.removed.has("cup-" + (i + 1))) {
+        const star = [
+          "....y....",
+          "...yyy...",
+          "yyyyyyyyy",
+          ".yyyyyyy.",
+          "..yyyyy..",
+          "..yyyyy..",
+          ".yyy.yyy.",
+          ".y.....y.",
+        ];
+        star.forEach((row, j) =>
+          [...row].forEach((c, n) => {
+            if (c === "y") a.box(x + 4 + n * 2, 67 + j * 2, 2, 2, gold);
+          }),
         );
+      }
     }
-    a.oval(16, 31, 5, 5, ink);
-    a.oval(16, 31, 4, 4, gold);
-    for (let j = -3; j <= 3; j++) a.box(15 - j * 0.5, 31 + j, 2, 1, cocoa);
-    label(
-      a,
-      26,
-      28,
-      "BEANS " + String(e.beans).padStart(2, "0") + "/36",
-      ivory,
-    );
     if (p.espresso) {
-      a.box(96, 29, 27, 5, ink);
-      a.box(97, 30, (25 * p.espresso) / physics.espresso, 3, gold);
-    } else if (p.tier === 3) label(a, 98, 28, "SAFE", jade);
-    const center = Math.floor(width / 2);
-    panel(a, center - 26, 5, 52, 19);
-    label(a, center - 17, 11, "ACT " + act, e.checkpoint ? jade : gold);
-    const x = width - 124;
-    panel(a, x, 5, 92, 37);
-    label(a, x + 6, 12, "SCORE", gold);
-    label(a, x + 49, 12, String(points).padStart(6, "0"), ivory);
-    label(a, x + 6, 27, "TIME", gold);
-    label(a, x + 37, 27, time(tick), ivory);
-    const cx = center - 39;
-    panel(a, cx, 27, 78, 20);
-    label(a, cx + 10, 31, "COMBO x" + Math.max(1, this.chain), ivory);
-    a.box(cx + 6, 39, 66, 4, ink);
-    a.box(cx + 7, 40, (64 * Math.max(0, this.until - tick)) / 120, 2, jade);
+      a.frame(178, 71, 58, 9, cocoa);
+      a.box(180, 73, (54 * p.espresso) / physics.espresso, 5, gold);
+    } else if (p.tier === 3) outlined(a, 179, 68, "SAFE", jade);
+    const name = w.level.acts[act - 1].name.toUpperCase().replace("É", "E");
+    outlined(
+      a,
+      20,
+      92,
+      "ACT " + act + ": " + name,
+      e.checkpoint ? jade : "#fffdf5",
+    );
+    const x = width - 174;
+    outlined(a, x, 21, "SCORE:", gold);
+    outlined(a, x + 80, 21, String(points).padStart(5, "0"), "#fffdf5");
+    outlined(a, x, 45, "TIME:", gold);
+    outlined(a, x + 63, 45, time(tick), "#fffdf5");
+    outlined(a, x + 52, 70, "COMBO x" + Math.max(1, this.chain), gold);
+    a.frame(x + 45, 90, 100, 14, ivory);
+    a.frame(x + 47, 92, 96, 10, "#51464a");
+    a.box(x + 49, 94, (92 * Math.max(0, this.until - tick)) / 120, 6, gold);
     this.host.setAttribute(
       "aria-label",
       `Act ${act}, ${e.beans}/36 beans, ${e.cups} cups, score ${points}, time ${time(tick)}, combo x${Math.max(1, this.chain)}`,
