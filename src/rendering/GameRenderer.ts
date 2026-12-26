@@ -1,3 +1,4 @@
+import { drawBoss } from "./BossScene";
 import { districts, type District } from "../campaign/Districts";
 import { districtArt, tiles, fittings } from "./DistrictScene";
 import {
@@ -35,8 +36,15 @@ export class GameRenderer {
     this.resize();
     window.addEventListener("resize", this.resize);
   }
+  private arena = false;
   private resize = () => {
     this.camera.resize();
+    if (this.arena) {
+      const scale = Math.max(384 / innerWidth, 248 / innerHeight);
+      this.camera.right = Math.ceil(innerWidth * scale);
+      this.camera.top = Math.ceil(innerHeight * scale);
+      this.camera.updateProjectionMatrix();
+    }
     this.renderer.setSize(this.camera.right * 2, this.camera.top * 2, false);
   };
   private sprite(
@@ -226,7 +234,14 @@ export class GameRenderer {
     const detailed =
       ready() &&
       (menu || !!district || (l.acts.length > 0 && p.position.x < l.acts[1].x));
-    this.camera.follow(x, y, menu, detailed);
+    if (this.arena !== !!world.boss) {
+      this.arena = !!world.boss;
+      this.resize();
+    }
+    if (this.arena) {
+      this.camera.position.x = Math.round(7 * unit - this.camera.right / 2);
+      this.camera.position.y = -Math.round(this.camera.top * 0.16);
+    } else this.camera.follow(x, y, menu, detailed);
     if (
       district &&
       document.querySelector<HTMLImageElement>("#districts")!.naturalWidth
@@ -314,7 +329,7 @@ export class GameRenderer {
         1,
       );
     for (const b of [l.checkpoint, l.secretExit, l.goal]) {
-      if (!b || !visible(b)) continue;
+      if (world.boss || !b || !visible(b)) continue;
       const kind =
         b === l.goal
           ? "goal"
@@ -370,6 +385,7 @@ export class GameRenderer {
           4,
         );
       }
+    if (world.boss) drawBoss(world.boss, tick, this.sprite.bind(this));
     const pose: Pose =
       p.movement === "ButtStomp"
         ? "stomp"

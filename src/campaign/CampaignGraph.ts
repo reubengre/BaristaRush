@@ -88,3 +88,33 @@ export function stateOf(node: StageNode, records: Progress): NodeState {
       : node.requires.some(cleared);
   return open ? "available" : "locked";
 }
+
+import { seals, type Seal, type BossId } from "../entities/Boss";
+import { district1Boss } from "../levels/bosses/district1Boss";
+import { district2Boss } from "../levels/bosses/district2Boss";
+import { district3Boss } from "../levels/bosses/district3Boss";
+import { finalBossJoel } from "../levels/bosses/finalBossJoel";
+export const arenas = {
+  express: district1Boss,
+  crate: district2Boss,
+  siren: district3Boss,
+  joel: finalBossJoel,
+};
+export function gateOpen(wins: readonly Seal[]) {
+  return wins.length === 3 && seals.every((id) => wins.includes(id));
+}
+export function bossAvailable(
+  id: BossId,
+  records: Progress,
+  wins: readonly Seal[],
+) {
+  if (id === "joel") return gateOpen(wins);
+  return (
+    wins.includes(id) ||
+    CampaignGraph.some(
+      (n) =>
+        n.districtId === seals.indexOf(id) + 1 &&
+        stateOf(n, records) !== "locked",
+    )
+  );
+}

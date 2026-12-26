@@ -1,3 +1,5 @@
+import { Boss } from "../entities/Boss";
+import { stepBoss } from "../systems/BossSystem";
 import { rulesFor, type Keystone, type Rules } from "../campaign/Keystones";
 import { Entities } from "../systems/EntitySystem";
 import { physics as c, dt } from "../config/physics";
@@ -81,6 +83,7 @@ function move(p: Player, i: InputFrame, entities: Entities) {
   if (p.buffer) p.buffer--;
 }
 export class World {
+  readonly boss?: Boss;
   tick = 0;
   player: Player;
   entities: Entities;
@@ -106,11 +109,17 @@ export class World {
           })),
         };
     const level = this.level;
+    if (level.boss) this.boss = new Boss(level.boss);
     this.player = new Player(level.spawn);
     this.entities = new Entities(level, this.rules);
   }
   step(input: InputFrame) {
-    if (this.entities.result || this.player.movement === "Dead") return;
+    if (
+      this.boss?.hp === 0 ||
+      this.entities.result ||
+      this.player.movement === "Dead"
+    )
+      return;
     this.tick++;
     const p = this.player;
     move(p, input, this.entities);
@@ -119,6 +128,9 @@ export class World {
       p.movement = "Dead";
       return "DEAD";
     }
-    return this.entities.contacts(p, this.tick);
+    return (
+      this.entities.contacts(p, this.tick) ??
+      (this.boss && stepBoss(this.boss, p))
+    );
   }
 }

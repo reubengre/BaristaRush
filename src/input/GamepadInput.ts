@@ -47,6 +47,12 @@ export class GamepadInput {
       cancel = edge("cancel", down(1));
     const right = edge("right", active.right),
       left = edge("left", active.left);
+    if (game.overlay) {
+      for (const action of Object.keys(active) as Action[])
+        edge("pad:" + action, active[action]);
+      this.last = next;
+      return;
+    }
     if (game.state === "OVERWORLD") {
       this.last = next;
       if (back || cancel) navigate?.("menu");

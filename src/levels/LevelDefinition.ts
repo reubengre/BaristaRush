@@ -13,6 +13,7 @@ export type PowerUp = Rect & {
   kind: "double_espresso" | "whipped_cream_shield";
 };
 export interface LevelDefinition {
+  boss?: import("../entities/Boss").BossSpec;
   theme?: Theme;
   totalBeans?: number;
   totalGoldenCups?: number;

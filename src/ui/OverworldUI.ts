@@ -1,3 +1,7 @@
+import { gate } from "../rendering/GateScene";
+import { arenas, bossAvailable } from "../campaign/CampaignGraph";
+import type { BossId } from "../entities/Boss";
+import type { DialogueUI } from "./DialogueUI";
 import type { MapAction } from "../input/GamepadInput";
 import type { Game } from "../core/Game";
 import {
@@ -24,6 +28,7 @@ export class OverworldUI {
     private save: SaveManager,
     private reset: () => void,
     signal: AbortSignal,
+    private dialogue: DialogueUI,
   ) {
     game.selectedKeys = save.data.activeKeystones;
     this.root.addEventListener(
@@ -32,6 +37,17 @@ export class OverworldUI {
         const target = (event.target as Element).closest("button");
         if (!target) return;
         const { select, action } = target.dataset;
+        const boss = target.dataset.boss as BossId | undefined;
+        if (
+          boss &&
+          Object.hasOwn(arenas, boss) &&
+          bossAvailable(boss, save.data.records, save.data.defeatedBosses)
+        ) {
+          game.restart(arenas[boss], save.data.activeKeystones);
+          reset();
+          this.dialogue.play(boss);
+          return;
+        }
         if (select) {
           this.save.select(select);
           this.draw();
@@ -167,7 +183,7 @@ export class OverworldUI {
     this.root.style.setProperty("--accent", district.accent);
     this.root.innerHTML = `<div class="atlas">
  <header><button data-action="menu">‹ Menu</button><h2>District Map</h2><div>${totals.cleared}/20 cleared · ${totals.cups}/60 cups · ${totals.beans} beans</div></header>
- <div class="district-tabs">${districts.map((d) => `<button aria-pressed="${d === district}" data-select="${graph[(d.id - 1) * 5].id}"><span>0${d.id}</span> ${d.name}</button>`).join("")}</div>
+ ${gate(this.save)}<div class="district-tabs">${districts.map((d) => `<button aria-pressed="${d === district}" data-select="${graph[(d.id - 1) * 5].id}"><span>0${d.id}</span> ${d.name}</button>`).join("")}</div>
  <div class="map-grid">
  <div class="routes" style="background-position:${position(n.districtId)}">
  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${nodes.map((s) => this.route(s)).join("")}</svg>

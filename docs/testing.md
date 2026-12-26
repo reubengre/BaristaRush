@@ -39,3 +39,13 @@ Run npm run typecheck, npm run test and npm run build. All simulation and campai
 4. Enable each Keystone and retry with combinations. Check raised speeds, heavier falls, missing flag and missing shields. Verify R keeps the selected modifiers without stacking them again. Check the unranked badge on both the stage card and results. Switch all four off and replay for ranked records.
 5. Return to the map and reload. Verify the same stage, toggles, PB categories, unique cups and best bean counts. Repeat in a storage-denied browser. Check that the session remains playable.
 6. Check the practice shortcut, pause, restart and both original Morning Rush paths. On a physical controller test Back from the menu, left/right selection, A to launch and B to leave the map.
+
+## Phase 4 checks
+
+Run the three npm checks above. bossSystem.test.ts compares deterministic attack traces, checks arena geometry and contacts and plays all four fights from spawn with logical inputs. storyFlow.test.ts covers migration, reload, gate order, completion, clock suspension and input clearing.
+
+1. Use a separate browser profile with a Phase 3 save. Compare stage records, collected items and Keystones before and after opening District Map and reloading.
+2. Test both steps of Enter, Space, click and tap. Skip with Escape and the button. Check that the debug tick freezes and held keys do not start a jump when the box closes.
+3. Check each district unlock. Win in reverse order. Reload after each seal and check that repeat victories leave the count unchanged. Verify Joel is locked until 3/3.
+4. Dodge charge and mug arcs, ride out steam on the pallets, avoid marked drops and time the Siren's three landings. Try a spin counter after the slam. Check cream absorption, Decaf Hazard, retry and pause on each device.
+5. Confirm three final phases, reveal, resolution, stats and credits. Check both return buttons on separate clears and confirm the crown persists. Check HUD and touch targets in landscape and narrow portrait.

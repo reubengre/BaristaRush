@@ -5,7 +5,7 @@ import { above, crosses } from "../simulation/Collision";
 import type { LevelDefinition, Rect } from "../levels/LevelDefinition";
 import { score, type Result } from "./ScoringSystem";
 
-function bounce(p: Player, y: number, speed: number) {
+export function bounce(p: Player, y: number, speed: number) {
   p.position.y = y;
   p.velocity.y = speed;
   p.grounded = false;
@@ -13,7 +13,7 @@ function bounce(p: Player, y: number, speed: number) {
   p.cut = true;
   p.buffer = p.delay = p.coyote = 0;
 }
-function damage(p: Player) {
+export function damage(p: Player) {
   if (p.immunity || p.espresso) return;
   if (p.tier === 3) {
     p.tier = 1;
@@ -143,7 +143,7 @@ export class Entities {
     }
     for (const h of l.hazards) if (hit(h)) damage(p);
     if (p.movement === "Dead") return "DEAD";
-    if (this.finishSecret || hit(l.goal)) {
+    if (this.finishSecret || (!l.boss && hit(l.goal))) {
       this.result = score(
         tick,
         this.beans,
