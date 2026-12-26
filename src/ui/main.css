@@ -1,0 +1,126 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #ffebc7;
+  color: #42291f;
+  font:
+    16px system-ui,
+    sans-serif;
+}
+canvas,
+main {
+  position: fixed;
+  inset: 0;
+}
+main {
+  display: flex;
+  overflow: auto;
+  padding: 4vh 6vw;
+  background: linear-gradient(90deg, #55240e66, transparent 75%);
+}
+[hidden] {
+  display: none;
+}
+article {
+  margin: auto 0;
+  width: min(440px, 88vw);
+  background: #fff5dc;
+  border: 5px solid #46271e;
+  box-shadow:
+    0 9px #46271e,
+    inset 0 0 0 5px #fff5dc,
+    inset 0 0 0 7px #e4b272;
+  text-align: center;
+  border-radius: 34px;
+  padding: clamp(22px, 4vh, 44px) 6px;
+}
+small {
+  font: bold clamp(9px, 1.5vw, 12px) system-ui;
+  letter-spacing: 2px;
+  color: #89512d;
+}
+h1 {
+  font: italic 1000 clamp(39px, 8vmin, 72px)/0.94 system-ui;
+  letter-spacing: -0.065em;
+  margin: 20px 0 30px;
+  color: #104e40;
+  transform: rotate(-4deg);
+  text-shadow: 0 4px #efce92;
+}
+em {
+  display: block;
+  color: #d74721;
+  font-size: 1.24em;
+}
+button,
+time,
+pre {
+  background: #104e40;
+  color: #fff5dc;
+  border-radius: 30px;
+  padding: 12px 22px;
+  font: bold 18px system-ui;
+}
+button {
+  border: 2px solid #42291f;
+  box-shadow: 0 4px #42291f;
+  cursor: pointer;
+  margin: 4px;
+}
+button:hover {
+  background: #20705a;
+}
+button:active {
+  transform: translateY(3px);
+}
+#restart {
+  background: #ffb845;
+  color: #42291f;
+}
+section {
+  border-top: 2px dashed #deb582;
+  margin: 26px auto 0;
+  width: 86%;
+  padding-top: 18px;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  text-align: left;
+  gap: 9px;
+  font-size: clamp(11px, 1.6vw, 14px);
+}
+b {
+  color: #115144;
+  margin-right: 4px;
+}
+time,
+pre {
+  position: fixed;
+  top: 12px;
+  right: 14px;
+  z-index: 1;
+  font-variant-numeric: tabular-nums;
+}
+pre {
+  left: 12px;
+  right: auto;
+  font: 13px monospace;
+  border-radius: 8px;
+}
+@media (max-height: 510px) {
+  article {
+    padding: 12px;
+  }
+  h1 {
+    margin: 8px;
+  }
+  em {
+    display: inline;
+  }
+  section {
+    margin-top: 12px;
+    padding-top: 8px;
+    gap: 3px;
+  }
+}
