@@ -4,8 +4,6 @@ export function touchOverlay(game: Game, signal: AbortSignal) {
   const adapter = new TouchInput(game.input);
   const panel = document.querySelector("nav")!;
   const toggle = document.querySelector<HTMLInputElement>("#touch")!;
-  toggle.checked =
-    navigator.maxTouchPoints > 0 || matchMedia("(any-pointer: coarse)").matches;
   for (const action of [
     "left",
     "right",
@@ -46,5 +44,7 @@ export function touchOverlay(game: Game, signal: AbortSignal) {
       { signal },
     );
   }
-  return () => (panel.hidden = game.state !== "PLAYING" || !toggle.checked);
+  return () =>
+    (panel.hidden =
+      game.state !== "PLAYING" || game.overlay || !toggle.checked);
 }

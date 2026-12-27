@@ -1,3 +1,4 @@
+import { observe, type Cue } from "./Cues";
 import { ReplayRecorder } from "../replay/ReplayRecorder";
 import type { ReplayPlayer } from "../replay/ReplayPlayer";
 import type { GhostKind } from "../replay/ReplayTypes";
@@ -31,6 +32,10 @@ export class StateMachine {
   }
 }
 export class Game {
+  onCue?: (event: Cue) => void;
+  uiClick(confirm: boolean) {
+    this.onCue?.(confirm ? "confirm" : "click");
+  }
   private recorder?: ReplayRecorder;
   ghosts = new Map<GhostKind, ReplayPlayer>();
   loadGhosts?: (id: string) => Map<GhostKind, ReplayPlayer>;
@@ -111,7 +116,9 @@ export class Game {
       if (this.overlay || this.state !== "PLAYING") return;
       const input = this.input.sample();
       this.recorder?.record(input);
+      const report = this.onCue && observe(this.world, this.onCue);
       const result = this.world.step(input);
+      report?.();
       for (const [kind, ghost] of this.ghosts)
         if (!ghost.step()) this.ghosts.delete(kind);
       const summary = this.world.entities.result;
