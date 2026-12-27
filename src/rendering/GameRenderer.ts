@@ -21,7 +21,7 @@ import { CameraController, unit } from "./CameraController";
 import { Pixels } from "./Pixels";
 import { awning, barista, icon, mug } from "./Sprites";
 import { sunset, skyline, cafe, railing, platform } from "./Street";
-import { marker, grate } from "./MorningScene";
+import { marker, grate, beanSeal, downPrompt } from "./MorningScene";
 
 // Interpolate world positions independently of the nearest-filtered art grid.
 function spinSpark() {
@@ -338,16 +338,24 @@ export class GameRenderer {
         grateBlock.y * unit,
         1,
       );
-    for (const b of [l.checkpoint, l.secretExit, l.goal]) {
+    const entrance = l.secretExit;
+    if (entrance && visible(entrance)) {
+      const active = e.onEntrance(p);
+      const top = entrance.y * unit;
+      this.sprite(
+        "seal-" + active,
+        () => beanSeal(active),
+        mid(entrance),
+        top - 12,
+        2,
+      );
+      if (active)
+        this.sprite("enter-down", downPrompt, mid(entrance), top - 32, 8);
+    }
+    for (const b of [l.checkpoint, l.goal]) {
       if (world.boss || !b || !visible(b)) continue;
       const kind =
-        b === l.goal
-          ? "goal"
-          : b === l.secretExit
-            ? "secret"
-            : e.checkpoint
-              ? "active"
-              : "checkpoint";
+        b === l.goal ? "goal" : e.checkpoint ? "active" : "checkpoint";
       this.sprite(kind, () => marker(kind), mid(b), b.y * unit, 2);
       if (b === l.goal)
         this.sprite("bell", () => icon("bell"), mid(b), b.y * unit, 3);

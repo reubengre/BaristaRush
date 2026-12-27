@@ -149,6 +149,8 @@ export class World {
     this.tick++;
     const p = this.player;
     const prior = p.movement;
+    // Use the stance at the button edge. A stomp landing is not a Down press.
+    if (input.stomp && !input.jump && !input.spin) this.entities.enterSecret(p);
     move(p, input, this.entities);
     if (prior !== "SpinJump" && p.movement === "SpinJump")
       p.spinStart = this.tick - 1;

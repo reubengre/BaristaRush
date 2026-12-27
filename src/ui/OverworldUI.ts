@@ -153,7 +153,7 @@ export class OverworldUI {
         ? "Find the secret exit in " + source.stageNumber
         : "Clear " + n.requires.map((id) => stage(id).stageNumber).join(" or ")
       : l.secretExit
-        ? "Stomp the green hatch to reach " +
+        ? "Find the brass seal and press Down for " +
           stage(n.secretUnlockTarget!).stageNumber
         : n.stageNumber === "4-5"
           ? "Last stop in Reserve Spire."

@@ -171,13 +171,14 @@ export const originalMorningRush: LevelDefinition = {
     h: 14,
     spawn: { x: 121, y: 0 },
   },
-  secretExit: { id: "tube", x: 209, y: 6, w: 2, h: 0.5 },
+  secretExit: { id: "tube", legacyStomp: true, x: 209, y: 6, w: 2, h: 0.5 },
   goal: { id: "bell", x: 382, y: 0, w: 2, h: 14 },
 };
 
 export const morningRush: LevelDefinition = {
   ...originalMorningRush,
   version: 2,
+  secretExit: { id: "tube", x: 200.25, y: 6, w: 1.5, h: 0.5 },
   roofs: [
     ...originalMorningRush.roofs.map((r) =>
       r.id === "chimney"

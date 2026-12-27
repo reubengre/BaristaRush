@@ -33,6 +33,7 @@ export interface Plan {
   checkpoint: number;
   espresso: number;
   shield: number;
+  secret?: [left: number, top: number];
   sections: [Section, Section, Section];
 }
 // Coordinates are authored in world units. Each feature owns its visible geometry,
@@ -210,8 +211,11 @@ function layout(district: District["id"], plan: Plan, version: 1 | 2): Stage {
           bean(x + 8, height + 0.5);
           bean(x + 11, height + 0.5);
           cup(x + 16, height + (kind === "tower" ? 2.2 : 0.5));
-          if (kind === "hatch")
-            l.secretExit = rect("tube", x + 12, height, 2, 0.5);
+          if (!current && kind === "hatch")
+            l.secretExit = {
+              ...rect("tube", x + 12, height, 2, 0.5),
+              legacyStomp: true,
+            };
           break;
         }
       }
@@ -238,5 +242,7 @@ function layout(district: District["id"], plan: Plan, version: 1 | 2): Stage {
         type: "steam",
       });
   }
+  if (current && plan.secret)
+    l.secretExit = rect("tube", ...plan.secret, 1.5, 0.5);
   return l;
 }

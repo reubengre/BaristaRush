@@ -98,33 +98,73 @@ it("retries a real checkpoint death on the next recorded tick", () => {
   expect(ghost.world.entities.beans).toBe(w.entities.beans);
 });
 
-it("plays a br-5.1 ghost on its original geometry and isolates new boards", () => {
-  const { replay, ...result } = scriptedRun("secret").world.entities.result!;
-  // Older recorders only stored the seven original input bits.
-  const old = decode(
-    encode({
-      ...replay!,
-      runs: replay!.runs.map(([n, mask]) => [n, mask & 127]),
-      rulesetVersion: "br-5.1",
-    }),
-  );
-  const player = new ReplayPlayer(old);
-  expect(player.world.level.version).toBe(1);
-  expect(StageRegistry.get(old.stageId)?.version).toBe(2);
-  expect(player.finish()).toEqual(result);
-  expect(
-    validEntry(
-      {
-        playerName: "Test",
-        score: result.total,
-        timeTicks: player.world.tick,
-        exitType: "secret",
-        replay: old,
-      },
-      old.stageId,
-    ),
-  ).toBe(false);
-});
+// Input log from the original stomp entrance before the brass seals.
+it.each(["br-5.1", "br-5.2", "br-5.3", "br-5.4"] as const)(
+  "plays a %s stomp exit and isolates new boards",
+  (version) => {
+    const runs: [number, number][] = [
+      [155, 34],
+      [1, 46],
+      [166, 42],
+      [1, 46],
+      [49, 42],
+      [1, 46],
+      [67, 42],
+      [1, 46],
+      [110, 42],
+      [1, 46],
+      [106, 42],
+      [1, 46],
+      [51, 42],
+      [1, 46],
+      [52, 42],
+      [1, 46],
+      [66, 42],
+      [1, 46],
+      [187, 42],
+      [1, 46],
+      [59, 42],
+      [1, 46],
+      [156, 42],
+      [1, 46],
+      [74, 42],
+      [1, 46],
+      [104, 42],
+      [1, 46],
+      [115, 42],
+      [1, 46],
+      [41, 42],
+      [1, 106],
+      [7, 42],
+      [1, 174],
+      [2, 42],
+    ];
+    const old = decode(
+      encode({
+        stageId: "morning-rush-01",
+        activeKeystones: [],
+        rulesetVersion: version,
+        runs: runs.map(([n, m]) => [n, version === "br-5.4" ? m : m & 127]),
+      }),
+    );
+    const player = new ReplayPlayer(old);
+    expect(player.world.level.version).toBe(version === "br-5.1" ? 1 : 2);
+    const result = player.finish()!;
+    expect(result).toMatchObject({ tick: 1584, total: 84, exitType: "secret" });
+    expect(
+      validEntry(
+        {
+          playerName: "Test",
+          score: result.total,
+          timeTicks: player.world.tick,
+          exitType: "secret",
+          replay: old,
+        },
+        old.stageId,
+      ),
+    ).toBe(false);
+  },
+);
 
 it.each(["br-5.1", "br-5.2", "br-5.3"] as const)(
   "applies side attacks only to new inputs under %s",

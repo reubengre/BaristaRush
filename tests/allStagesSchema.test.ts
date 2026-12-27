@@ -95,7 +95,14 @@ function traverse(l: Stage, secret: boolean) {
     ...l.hazards.filter((b) => b.y === 0).map((b) => b.x - 2),
     ...l.platforms.filter((b) => b.y === 0).map((b) => b.x - 2.2),
   ];
-  if (secret) jumps.push(l.secretExit!.x - 16.4, l.secretExit!.x - 1.1);
+  if (secret) {
+    const approaches: Record<string, number[]> = {
+      "bean-silos": [35.6, 50],
+      "foghorn-quay": [90.6, 112],
+      "sunset-turbines": [193.2],
+    };
+    jumps.push(...approaches[l.id]);
+  }
   jumps.sort((a, b) => a - b);
   let held = false;
   for (let i = 0; i < 3600; i++) {
@@ -107,11 +114,18 @@ function traverse(l: Stage, secret: boolean) {
     } else if (p.grounded) held = false;
     const stomp =
       secret &&
-      p.position.x > l.secretExit!.x + 0.5 &&
-      p.movement !== "ButtStomp";
+      p.grounded &&
+      Math.abs(p.position.y - l.secretExit!.y) < 0.01 &&
+      Math.abs(p.position.x - l.secretExit!.x - 0.75) < 0.2;
     const end = world.step({
       ...idle,
-      move: 1,
+      move:
+        secret &&
+        l.id === "bean-silos" &&
+        p.position.x > 54.5 &&
+        p.position.y === 6.7
+          ? -1
+          : 1,
       sprint: true,
       jump,
       held,

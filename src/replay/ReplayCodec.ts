@@ -9,6 +9,7 @@ import {
   LEGACY_VERSION,
   PRE_SPIN_VERSION,
   PRE_DROP_VERSION,
+  PRE_ENTRANCE_VERSION,
   type ReplayData,
 } from "./ReplayTypes";
 
@@ -42,6 +43,7 @@ export function validReplay(
   if (
     !r ||
     (r.rulesetVersion !== RULESET_VERSION &&
+      r.rulesetVersion !== PRE_ENTRANCE_VERSION &&
       r.rulesetVersion !== PRE_DROP_VERSION &&
       r.rulesetVersion !== PRE_SPIN_VERSION &&
       r.rulesetVersion !== LEGACY_VERSION) ||
@@ -69,7 +71,10 @@ export function validReplay(
       !Number.isInteger(m) ||
       m < 0 ||
       m > 255 ||
-      (m >= 128 && (r.rulesetVersion !== RULESET_VERSION || !(m & 4))) ||
+      (m >= 128 &&
+        ((r.rulesetVersion !== RULESET_VERSION &&
+          r.rulesetVersion !== PRE_ENTRANCE_VERSION) ||
+          !(m & 4))) ||
       (m & 3) === 3 ||
       m === last
     )

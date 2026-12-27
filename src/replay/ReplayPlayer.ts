@@ -2,6 +2,7 @@ import {
   LEGACY_VERSION,
   RULESET_VERSION,
   PRE_DROP_VERSION,
+  PRE_ENTRANCE_VERSION,
 } from "./ReplayTypes";
 import { World, Player } from "../simulation/World";
 import { StageRegistry, legacyStages } from "../campaign/StageRegistry";
@@ -18,16 +19,21 @@ export class ReplayPlayer {
     const stage = (
       version === LEGACY_VERSION ? legacyStages : StageRegistry
     ).get(replay.stageId)!;
+    const districtEnemies =
+      version === RULESET_VERSION || version === PRE_ENTRANCE_VERSION;
     // Earlier races used steady mug patrols in every district.
     this.world = new World(
       version === RULESET_VERSION
         ? stage
         : {
             ...stage,
-            enemies: stage.enemies.map((e) => ({ ...e, type: "mug" as const })),
+            secretExit: legacyStages.get(stage.id)?.secretExit,
+            enemies: districtEnemies
+              ? stage.enemies
+              : stage.enemies.map((e) => ({ ...e, type: "mug" as const })),
           },
       replay.activeKeystones,
-      version === RULESET_VERSION || version === PRE_DROP_VERSION,
+      districtEnemies || version === PRE_DROP_VERSION,
     );
   }
   step() {

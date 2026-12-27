@@ -42,7 +42,7 @@ Use the left stick or D-pad, A to jump, B/Y to spin, X/RB/RT to run and down to 
 - Morning Market mugs patrol steadily. Roastery boilers build pressure and charge. Cold Brew Docks crabs scuttle in bursts. Reserve Spire sentries speed up when you enter their lane.
 - Jump onto the striped awnings. Hold jump through contact for a higher bounce. Spin through the side of an enemy to kick it away and keep moving. Land on an enemy while spinning for an extra-high bounce.
 - Avoid spills, signs and steam. A blue cream cup absorbs one hit. Orange Double Espresso replaces the shield with eight seconds of speed and immunity. Pits always kill.
-- Raise the flag at the start of Act 2. Respawn returns there with elapsed time and collected items intact. R starts a fresh run. Stomp the striped floor for a lower bean pocket or the high green hatch for the secret finish.
+- Raise the flag at the start of Act 2. Respawn returns there with elapsed time and collected items intact. R starts a fresh run. Stomp the striped floor for a lower bean pocket. Stand over a brass bean seal and tap Down for the secret finish.
 - Each bean and defeated enemy scores one point. Cups give ten each and the secret exit gives fifteen. Every two full seconds saved against 150 seconds adds one point. Results track the highest score per exit in this browser. Blocked storage falls back to the current session.
 
 ## District Map
@@ -56,7 +56,7 @@ Click or tap a district tab and select a numbered node. Left and right arrows cy
 | Cold Brew Docks | Tide Market | Dry Dock | Foghorn Quay | Undertow | Midnight Ferry |
 | Reserve Spire | Brass Ascent | Sunset Turbines | Emerald Span | Overdrive Vault | Reserve Summit |
 
-Follow the bell exits through stages 1, 2, 3 and 5. Stage 5 opens the next district. Stomp the green rooftop hatch in 1-1, 2-2, 3-2 or 4-2 to reveal the district's fourth stage. Its bell also unlocks stage 5. A secret clear leaves the source's standard exit available. Gold lines mark secret paths, dashed lines indicate unmet requirements and solid lines indicate completed links.
+Follow the bell exits through stages 1, 2, 3 and 5. Stage 5 opens the next district. In 1-1, 2-2, 3-2 or 4-2, look for a brass bean set into the masonry. Press Down when the prompt appears to reveal the district's fourth stage. Its bell also unlocks stage 5. A secret clear leaves the source's standard exit available. Gold lines mark secret paths, dashed lines indicate unmet requirements and solid lines indicate completed links.
 
 ## Keystones and saves
 

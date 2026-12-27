@@ -60,7 +60,7 @@ export class Entities {
       )
         continue;
       if (
-        secretExit &&
+        secretExit?.legacyStomp &&
         p.movement === "ButtStomp" &&
         above(p.position, secretExit) &&
         b.y + b.h === secretExit.y
@@ -85,6 +85,20 @@ export class Entities {
     }
   }
   private finishSecret = false;
+  onEntrance(p: Player) {
+    const hatch = this.level.secretExit;
+    return (
+      !!hatch &&
+      !hatch.legacyStomp &&
+      p.grounded &&
+      Math.abs(p.position.y - hatch.y) < 1e-6 &&
+      p.position.x >= hatch.x &&
+      p.position.x <= hatch.x + hatch.w
+    );
+  }
+  enterSecret(p: Player) {
+    this.finishSecret = this.onEntrance(p);
+  }
   advance(p: Player, tick: number) {
     if (p.espresso > 0) {
       p.espresso--;

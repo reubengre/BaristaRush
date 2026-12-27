@@ -32,5 +32,5 @@ export interface LevelDefinition {
   powerUps: PowerUp[];
   checkpoint?: Rect & { spawn: Point };
   grate?: Rect;
-  secretExit?: Rect;
+  secretExit?: Rect & { legacyStomp?: boolean };
 }
