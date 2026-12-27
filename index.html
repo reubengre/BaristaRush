@@ -2,20 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
     <title>Barista Rush · The Great Decaf Lockout</title>
-    <link rel="icon" href="data:," />
+    <meta name="theme-color" content="#103d34" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
   </head>
   <body>
-    <img hidden id="street-sprites" alt="" src="/src/rendering/art/atlas.png" />
-    <img hidden id="street-cafe" alt="" src="/src/rendering/art/street.png" />
-    <img hidden id="districts" alt="" src="/src/rendering/art/districts.png" />
+    <img
+      hidden
+      id="street-sprites"
+      alt=""
+      src="./src/rendering/art/atlas.png"
+    />
+    <img hidden id="street-cafe" alt="" src="./src/rendering/art/street.png" />
+    <img hidden id="districts" alt="" src="./src/rendering/art/districts.png" />
     <div hidden id="overworld"></div>
-    <dialog id="modifiers"></dialog>
+    <dialog aria-label="Keystones" id="modifiers"></dialog>
     <time hidden></time>
     <aside hidden role="img"></aside>
     <button id="pause" hidden aria-label="Pause">❚❚</button>
-    <nav hidden></nav>
+    <nav aria-label="Touch controls" hidden></nav>
     <main>
       <article>
         <small>★ &nbsp; THE GREAT DECAF LOCKOUT &nbsp; ★</small>
@@ -25,11 +36,14 @@
         <button id="play">Start run &nbsp; ➜</button>
         <button hidden id="restart">Restart</button>
         <button id="menu" hidden>Main menu</button>
+        <button id="settings-open" aria-haspopup="dialog">Settings</button>
         <div id="options">
           <button id="practice">Practice course</button>
           <div class="display-options">
             <label><input type="checkbox" id="touch" /> Touch controls</label>
-            <label hidden><input type="checkbox" id="fullscreen" /> Fullscreen</label>
+            <label hidden
+              ><input type="checkbox" id="fullscreen" /> Fullscreen</label
+            >
           </div>
           <div id="fullscreen-status" role="status"></div>
         </div>
@@ -49,7 +63,45 @@
         </p>
       </article>
     </main>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <form method="dialog">
+        <h2 id="settings-title">Settings</h2>
+        <label><input type="checkbox" id="mute" /> Master mute</label>
+        <label
+          >Music <input type="range" id="music" min="0" max="100" /><output
+            for="music"
+          ></output
+        ></label>
+        <label
+          >SFX <input type="range" id="sfx" min="0" max="100" /><output
+            for="sfx"
+          ></output
+        ></label>
+        <label><input type="checkbox" id="reduced" /> Reduced motion</label>
+        <label><input type="checkbox" id="shake" /> Screen shake</label>
+        <label
+          ><input type="checkbox" id="settings-touch" /> Touch controls</label
+        >
+        <label
+          >Touch opacity
+          <input id="opacity" type="range" min="25" max="100" /><output
+            for="opacity"
+          ></output
+        ></label>
+        <label
+          ><input type="checkbox" id="settings-fullscreen" /> Fullscreen</label
+        >
+        <div id="settings-status" role="status"></div>
+        <button>Done</button>
+      </form>
+    </dialog>
+    <div id="rotate">
+      Rotate to landscape <button aria-label="Dismiss rotation tip">×</button>
+    </div>
+    <div id="update-ready" role="status" hidden>
+      Update ready · Close all game tabs to update
+    </div>
     <pre hidden></pre>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

@@ -60,6 +60,7 @@ export class DialogueUI {
   ) {
     const box = this.box;
     box.className = "story";
+    box.setAttribute("aria-label", "Story dialogue");
     document.body.append(box);
     signal.addEventListener("abort", () => box.remove());
     box.onclick = (e) =>
@@ -71,7 +72,11 @@ export class DialogueUI {
     window.addEventListener(
       "keydown",
       (e) => {
-        if (!game.overlay) return;
+        if (
+          !game.overlay ||
+          document.querySelector<HTMLDialogElement>("#settings")?.open
+        )
+          return;
         e.stopImmediatePropagation();
         if (!box.open) return;
         e.preventDefault();

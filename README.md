@@ -80,3 +80,22 @@ Break three unique seals to enter the tower. Win there to earn the Champion crow
 Choose **Race ghost** on a District Map stage card or the results screen. Auto uses the loaded leader, then your ranked personal best. PB is emerald and #1 is gold. Choose Both or None to override. A new ranked score saves a local replay automatically within the recording limits. Previous scores without replays need a new matching or better run.
 
 Online Top 5 and voluntary **Submit run** use a separately configured [Cloudflare relay](worker/README.md). Submitting shares a public alias, results and input log. Modified runs cannot be submitted. Local play needs no credentials or relay. The landing menu also supports fullscreen where available.
+
+## Phase 6 · Settings and offline play
+
+Open **Settings** on the landing screen or while paused. Music and effects have independent volume controls. Master mute preserves both levels. The first key or tap starts Web Audio. Pausing lowers the music and hiding the tab suspends audio. The kiosk, districts, arenas and ending use original synthesized loops with no audio downloads.
+
+Reduced motion follows your device preference on first use and suppresses camera shake, impact animation and flashing. Screen shake can also be disabled separately. Touch controls support 25–100% opacity. Fullscreen depends on browser support. Preferences use a separate local key, `barista:settings`. Old saves and ranked ghosts still use the Phase 5 ruleset.
+
+### Install and update
+
+Visit the HTTPS game in a supported browser and allow the initial load to finish. In Chrome or Edge choose **Install app**. In Safari on iPhone or iPad use **Share → Add to Home Screen**. Launch from the icon and rotate to landscape. Some systems ignore fullscreen or orientation preferences. Offline mode needs the first complete cache and available browser storage. Device scores, progress and local ghosts work without a connection. Online rankings can show their last saved data.
+
+When **Update ready** appears, finish the run, close every tab and installed window for this game, then reopen it. The app never reloads a live run for an update.
+
+### Release checklist
+
+1. Use Node 24. Run `npm ci`, `npm run typecheck` and `npm run test`. Check the [mobile and offline tests](docs/testing.md).
+2. Local-only builds need no environment configuration. For online play, follow [the relay instructions](worker/README.md). Verify the data branch and the exact allowed origin (for Pages, `https://reubengre.github.io`). Set the secret only through Wrangler. Verify a ranked submission on a test board before switching traffic. Put only the public HTTPS endpoint in `VITE_LEADERBOARD_URL` at client build time. Omit it to revert to local mode.
+3. Run `npm run build` and `npm run preview`. Check the production build on localhost or HTTPS. The development server does not register a service worker. Vite creates a content-versioned `dist/sw.js` after writing the shell and split Three.js assets.
+4. Publish the complete contents of `dist/` together at the site root or the Pages project path `/BaristaRush/`. Keep the directory layout intact and serve sw.js as JavaScript with revalidation enabled. Do not copy source, credentials or Worker configuration to Pages. Verify the manifest, offline startup and update behavior on the published origin. Retain the previous complete build for rollback.

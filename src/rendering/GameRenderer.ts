@@ -1,3 +1,5 @@
+import { Feel } from "./Feel";
+import type { Preferences } from "../storage/Preferences";
 import { poseOf, drawGhost } from "./GhostRenderer";
 import { drawBoss } from "./BossScene";
 import { districts, type District } from "../campaign/Districts";
@@ -31,7 +33,9 @@ export class GameRenderer {
   private roofs = skyline();
   private shops = cafe();
   private fence = railing();
-  constructor() {
+  readonly feel: Feel;
+  constructor(prefs: Preferences) {
+    this.feel = new Feel(prefs);
     document.body.prepend(this.renderer.domElement);
     this.scene.background = new T.Color("#fa9771");
     this.resize();
@@ -221,7 +225,8 @@ export class GameRenderer {
     layer("shops", this.shops, 0.46, ground - 37 - (y + ground) * 0.48, -8);
     layer("fence", this.fence, 0.78, ground - 19 - (y + ground) * 0.78, -7);
   }
-  draw({ world, alpha, state, ghosts }: Game) {
+  draw({ world, alpha, state, ghosts }: Game, ms: number) {
+    this.feel.advance(world, state === "PAUSED" ? 0 : ms);
     if (state === "OVERWORLD") return;
     this.used = 0;
     const { level: l, player: p, entities: e, tick } = world;
@@ -386,7 +391,8 @@ export class GameRenderer {
           4,
         );
       }
-    if (world.boss) drawBoss(world.boss, tick, this.sprite.bind(this));
+    if (world.boss)
+      drawBoss(world.boss, tick, this.sprite.bind(this), this.feel.reduced);
     for (const [kind, ghost] of ghosts) {
       const runner = ghost.world.player;
       drawGhost(
@@ -401,7 +407,8 @@ export class GameRenderer {
     }
     const pose = poseOf(p);
     const phase = pose === "idle" ? Math.floor(tick / 32) % 4 : frame;
-    if (!p.immunity || tick % 6 < 4) {
+    const actorIndex = this.used;
+    if (this.feel.reduced || !p.immunity || tick % 6 < 4) {
       if (detailed) {
         const cell = poseFrame(pose, phase);
         const h =
@@ -425,9 +432,13 @@ export class GameRenderer {
           menu ? 2 : 1,
         );
     }
+    const actor = this.used > actorIndex ? this.sprites[actorIndex] : undefined;
+    const offset = this.feel.draw(this.sprite.bind(this), actor);
+    this.camera.position.x += offset;
     for (let i = this.used; i < this.sprites.length; i++)
       this.sprites[i].visible = false;
     this.renderer.render(this.scene, this.camera);
+    this.camera.position.x -= offset;
   }
   dispose() {
     window.removeEventListener("resize", this.resize);

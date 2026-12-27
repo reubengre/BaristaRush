@@ -79,8 +79,13 @@ function projectile(kind: Attack, w: number, h: number) {
   }
   return p;
 }
-export function drawBoss(b: Boss, tick: number, sprite: Sprite) {
-  const f = Math.floor(tick / 7) % 2;
+export function drawBoss(
+  b: Boss,
+  tick: number,
+  sprite: Sprite,
+  reduced = false,
+) {
+  const f = reduced ? 0 : Math.floor(tick / 12) % 2;
   const { x, y } = b.body;
   sprite(
     "boss-" + b.spec.id + b.mode + f,
@@ -99,9 +104,22 @@ export function drawBoss(b: Boss, tick: number, sprite: Sprite) {
       5,
     );
   if (b.mode !== "warning") return;
+  if (f)
+    sprite(
+      "warning-glint",
+      () => {
+        const a = new Pixels(44, 5);
+        a.frame(0, 0, 44, 5, gold);
+        a.box(3, 1, 38, 2, ivory);
+        return a;
+      },
+      (x + 1) * unit,
+      y * unit + 39,
+      5,
+    );
   const mark = (x: number, y: number, down: boolean) =>
     sprite(
-      "danger-" + down + f,
+      "danger-" + down + f + b.direction,
       () => {
         const p = new Pixels(18, 18);
         p.oval(9, 9, 8, 8, ink);
