@@ -37,6 +37,7 @@ export class OverworldUI {
     this.root.addEventListener(
       "click",
       (event) => {
+        if (this.game.state !== "OVERWORLD") return;
         const target = (event.target as Element).closest("button");
         if (!target) return;
         const { select, action } = target.dataset;

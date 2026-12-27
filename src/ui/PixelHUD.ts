@@ -112,8 +112,8 @@ export class PixelHUD {
       this.crest ??= artFrame("crest");
       a.ctx.drawImage(this.crest.canvas, 16, 17, 58, 66);
     }
-    const filled = p.espresso ? 7 : p.tier === 3 ? 6 : 5;
-    for (let i = 0; i < 7; i++) {
+
+    for (let i = 0; i < 5; i++) {
       const x = 82 + i * 22;
       const hearts = [
         ".kkk..kkk.",
@@ -129,8 +129,8 @@ export class PixelHUD {
       const palette: Record<string, string> = {
         k: ink,
         w: ivory,
-        r: i < filled ? coral : "#574c52",
-        b: i < filled ? "#a82c32" : "#403339",
+        r: coral,
+        b: "#a82c32",
       };
       hearts.forEach((row, j) =>
         [...row].forEach((c, n) => {
@@ -147,46 +147,32 @@ export class PixelHUD {
       "#fffdf5",
     );
     for (let i = 0; i < 3; i++) {
-      const x = 83 + 30 * i;
-      for (const side of [0, 1]) {
-        const left = x + side * 23;
-        a.box(left - 2, 65, 7, 19, ink);
-        for (const j of [65, 77]) a.box(left + (side ? -5 : -2), j, 10, 7, ink);
-        a.box(left, 67, 3, 15, ivory);
-        for (const j of [67, 79]) a.box(left + (side ? -3 : 0), j, 6, 3, ivory);
-      }
-      if (
-        w.level.collectibles.some(
-          (b) =>
-            b.kind === "golden_cup" && b.act === i + 1 && e.removed.has(b.id),
-        )
-      ) {
-        const star = [
-          "....y....",
-          "...yyy...",
-          "yyyyyyyyy",
-          ".yyyyyyy.",
-          "..yyyyy..",
-          "..yyyyy..",
-          ".yyy.yyy.",
-          ".y.....y.",
-        ];
-        star.forEach((row, j) =>
-          [...row].forEach((c, n) => {
-            if (c === "y") a.box(x + 4 + n * 2, 67 + j * 2, 2, 2, gold);
-          }),
-        );
-      }
+      const left = 82 + i * 34;
+      const earned = w.level.collectibles.some(
+        (b) =>
+          b.kind === "golden_cup" && b.act === i + 1 && e.removed.has(b.id),
+      );
+      a.frame(left, 65, 28, 21, earned ? pine : cocoa);
+      const brass = earned ? gold : "#c5976b";
+      a.frame(left + 5, 69, 18, 7, cocoa, brass);
+      a.oval(left + 13, 74, 5, 4, brass);
+      a.box(left + 8, 68, 11, 6, brass);
+      a.box(left + 7, 68, 13, 2, earned ? ivory : "#e8c99a");
+      a.box(left + 12, 77, 3, 4, brass);
+      a.box(left + 9, 80, 9, 2, brass);
+      if (earned) a.box(left + 10, 70, 2, 5, ivory);
     }
     if (p.espresso) {
-      a.frame(178, 71, 58, 9, cocoa);
-      a.box(180, 73, (54 * p.espresso) / physics.espresso, 5, gold);
-    } else if (p.tier === 3) outlined(a, 179, 68, "SAFE", jade);
+      outlined(a, 203, 23, "RUSH", gold);
+      a.frame(201, 41, 54, 7, cocoa);
+      a.box(203, 43, (50 * p.espresso) / physics.espresso, 3, gold);
+    } else if (p.tier === 3) outlined(a, 203, 23, "SAFE", jade);
     const name = w.level.acts[act - 1].name.toUpperCase().replace("É", "E");
+    a.frame(14, 88, 12 * (7 + name.length) + 14, 24, "#183934ed", ink);
     outlined(
       a,
       20,
-      92,
+      93,
       "ACT " + act + ": " + name,
       e.checkpoint ? jade : "#fffdf5",
     );

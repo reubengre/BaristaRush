@@ -84,9 +84,7 @@ export class Game {
   }
   restart(
     selected?: LevelDefinition,
-    keys: readonly Keystone[] = selected
-      ? []
-      : this.world.rules.activeKeystones,
+    keys: readonly Keystone[] = this.world.rules.activeKeystones,
   ) {
     this.machine.transition("LEVEL_LOADING");
     this.input.clear();

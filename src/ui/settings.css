@@ -171,8 +171,8 @@ body nav {
 body nav button {
   width: min(10vw, 16vh, 76px);
   height: min(10vw, 16vh, 76px);
-  min-width: 36px;
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
 }
 body .story {
   margin-bottom: calc(5vh + var(--safe-bottom));

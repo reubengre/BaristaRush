@@ -17,7 +17,7 @@ import {
 import * as T from "three";
 import type { Game } from "../core/Game";
 import { physics, hz } from "../config/physics";
-import { CameraController, unit } from "./CameraController";
+import { CameraController, unit, arenaSkirts } from "./CameraController";
 import { Pixels } from "./Pixels";
 import { awning, barista, icon, mug } from "./Sprites";
 import { sunset, skyline, cafe, railing, platform } from "./Street";
@@ -247,7 +247,9 @@ export class GameRenderer {
     }
     if (this.arena) {
       this.camera.position.x = Math.round(7 * unit - this.camera.right / 2);
-      this.camera.position.y = -Math.round(this.camera.top * 0.16);
+      this.camera.position.y = -Math.round(
+        this.camera.top * (innerHeight <= 510 ? 0.22 : 0.16),
+      );
     } else this.camera.follow(x, y, menu, detailed);
     if (detailed) this.approach(x, y, menu, menu ? undefined : district);
     else this.backdrop();
@@ -255,7 +257,8 @@ export class GameRenderer {
       unit * (b.x + b.w) >= this.camera.position.x - 24 &&
       unit * b.x <= this.camera.position.x + this.camera.right + 24;
     const mid = (b: { x: number; w: number }) => (b.x + b.w / 2) * unit;
-    for (const blocks of [l.platforms, l.roofs])
+    const walls = this.arena ? arenaSkirts(this.camera.right) : [];
+    for (const blocks of [l.platforms, l.roofs, walls])
       for (const b of blocks) {
         if (!visible(b)) continue;
         const w = Math.round(b.w * unit),

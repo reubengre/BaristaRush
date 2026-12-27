@@ -5,12 +5,12 @@ export function touchOverlay(game: Game, signal: AbortSignal) {
   const panel = document.querySelector("nav")!;
   const toggle = document.querySelector<HTMLInputElement>("#touch")!;
   for (const action of [
-    "left",
-    "right",
     "sprint",
-    "stomp",
     "spin",
     "jump",
+    "left",
+    "stomp",
+    "right",
   ] as const) {
     const b = document.createElement("button");
     b.textContent = {

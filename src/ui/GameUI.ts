@@ -49,15 +49,27 @@ export class GameUI {
       this.dialogue,
       this.leaderboard,
     );
-    this.map.addEventListener("click", () => game.overworld(), { signal });
+    this.map.addEventListener(
+      "click",
+      () => {
+        if (game.state !== "PLAYING") game.overworld();
+      },
+      { signal },
+    );
 
     this.touch = touchOverlay(game, signal);
     this.pause.addEventListener("click", () => game.pause(), { signal });
-    this.menu.addEventListener("click", () => game.menu(), { signal });
+    this.menu.addEventListener(
+      "click",
+      () => {
+        if (game.state !== "PLAYING") game.menu();
+      },
+      { signal },
+    );
     document.querySelector("#practice")!.addEventListener(
       "click",
       () => {
-        game.restart(level);
+        game.restart(level, []);
         reset();
       },
       { signal },
