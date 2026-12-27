@@ -40,12 +40,13 @@ export class Entities {
     this.enemies = level.enemies.map((e) => ({
       ...e,
       previousX: e.x,
+      charged: e.type === "boiler",
       launch: undefined as { tick: number; direction: number } | undefined,
       direction: 1,
     }));
   }
   // One-way surfaces intercept descending feet before grounded state resolution.
-  land(p: Player, held: boolean) {
+  land(p: Player, held: boolean, dropTop?: number) {
     if (p.previous.y < p.position.y) return;
     const { roofs, awnings, grate, secretExit } = this.level;
     const descendingOn = (b: Rect) =>
@@ -53,7 +54,11 @@ export class Entities {
       p.position.y <= b.y + b.h &&
       above(p.position, b);
     for (const b of roofs) {
-      if (!descendingOn(b)) continue;
+      if (
+        (dropTop !== undefined && Math.abs(b.y + b.h - dropTop) < 1e-6) ||
+        !descendingOn(b)
+      )
+        continue;
       if (
         secretExit &&
         p.movement === "ButtStomp" &&
@@ -80,7 +85,7 @@ export class Entities {
     }
   }
   private finishSecret = false;
-  advance(p: Player) {
+  advance(p: Player, tick: number) {
     if (p.espresso > 0) {
       p.espresso--;
       if (p.espresso === 0) p.tier = 1;
@@ -92,7 +97,25 @@ export class Entities {
     for (const e of this.enemies) {
       if (this.removed.has(e.id)) continue;
       e.previousX = e.x;
-      e.x += e.direction * e.speed * dt;
+      // Keep guards on their authored platforms, including under Decaf Hazard.
+      const phase = tick % 120;
+      let pace = 1;
+      switch (e.type) {
+        case "boiler": // Build pressure, then charge.
+          e.charged = phase < 30;
+          pace = e.charged ? 0 : phase < 60 ? 2 : 0.9;
+          break;
+        case "crab": // Two quick scuttles per second.
+          pace = tick % 30 < 18 ? 1.5 : 0.25;
+          break;
+        case "sentinel": // Accelerate when the runner enters the patrol lane.
+          e.charged =
+            Math.abs(p.position.y - e.y) < 1.5 &&
+            Math.abs(p.position.x - e.x) < 4;
+          pace = e.charged ? 1.45 : 0.75;
+          break;
+      }
+      e.x += e.direction * e.speed * pace * dt;
       if (e.x >= e.patrolMaxX) {
         e.x = e.patrolMaxX;
         e.direction = -1;

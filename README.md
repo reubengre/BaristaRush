@@ -20,6 +20,7 @@ Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run dev`. Op
 | Move | A / D or left / right arrows |
 | Sprint | Hold Shift while moving |
 | Jump | Space, Z or W. Release early for a shorter jump |
+| Drop through a ledge | Hold S or ↓ and press Jump |
 | Spin Jump | X or C |
 | Butt-Stomp | S or down arrow in the air |
 | Restart | R |
@@ -30,16 +31,19 @@ Focus loss pauses play. Resume deliberately and press movement keys again.
 
 ## Touch and standard controllers
 
+Hold Down and press Jump on a rooftop or suspended counter to drop to the next surface. Use the same combination with the touch buttons or controller (down + A). Solid streets stay solid. Airborne Down still performs a Butt-Stomp.
+
 On touch devices use the on-screen arrows, Run, Jump, Spin and down buttons. Hold multiple buttons together. The menu checkbox enables the same layout on desktop. Pause from the upper center. Landscape is recommended.
 
 Use the left stick or D-pad, A to jump, B/Y to spin, X/RB/RT to run and down to stomp. Start begins Morning Rush, pauses, resumes, retries or replays according to the current screen. Back resets the run. If the browser has not detected a controller yet, press a face button first.
 
 ## Morning Rush
 
-- Jump onto the striped awnings. Hold jump through contact for a higher bounce. Spin through the side of a mug to kick it away and keep moving. Land on a mug while spinning for an extra-high bounce.
+- Morning Market mugs patrol steadily. Roastery boilers build pressure and charge. Cold Brew Docks crabs scuttle in bursts. Reserve Spire sentries speed up when you enter their lane.
+- Jump onto the striped awnings. Hold jump through contact for a higher bounce. Spin through the side of an enemy to kick it away and keep moving. Land on an enemy while spinning for an extra-high bounce.
 - Avoid spills, signs and steam. A blue cream cup absorbs one hit. Orange Double Espresso replaces the shield with eight seconds of speed and immunity. Pits always kill.
 - Raise the flag at the start of Act 2. Respawn returns there with elapsed time and collected items intact. R starts a fresh run. Stomp the striped floor for a lower bean pocket or the high green hatch for the secret finish.
-- Each bean and defeated mug scores one point. Cups give ten each and the secret exit gives fifteen. Every two full seconds saved against 150 seconds adds one point. Results track the highest score per exit in this browser. Blocked storage falls back to the current session.
+- Each bean and defeated enemy scores one point. Cups give ten each and the secret exit gives fifteen. Every two full seconds saved against 150 seconds adds one point. Results track the highest score per exit in this browser. Blocked storage falls back to the current session.
 
 ## District Map
 

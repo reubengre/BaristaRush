@@ -6,6 +6,7 @@ export interface InputFrame {
   spin: boolean;
   sprint: boolean;
   stomp: boolean;
+  drop?: boolean;
 }
 export class InputManager {
   private keys = new Map<string, Action>();
@@ -37,6 +38,9 @@ export class InputManager {
       spin: this.edges.has("spin"),
       sprint: this.held("sprint"),
       stomp: this.edges.has("stomp"),
+      drop:
+        this.edges.has("jump") &&
+        (this.held("stomp") || this.edges.has("stomp")),
     };
     this.edges.clear();
     return frame;

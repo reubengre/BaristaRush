@@ -1,14 +1,18 @@
 import type { Keystone } from "../campaign/Keystones";
 export const LEGACY_VERSION = "br-5.1";
 export const PRE_SPIN_VERSION = "br-5.2";
-export const RULESET_VERSION = "br-5.3";
+export const PRE_DROP_VERSION = "br-5.3";
+export const RULESET_VERSION = "br-5.4";
 export const MAX_TICKS = 36000,
   MAX_RUNS = 4096,
   MAX_BYTES = 49152;
 export interface ReplayData {
   stageId: string;
   rulesetVersion:
-    typeof RULESET_VERSION | typeof LEGACY_VERSION | typeof PRE_SPIN_VERSION;
+    | typeof RULESET_VERSION
+    | typeof PRE_DROP_VERSION
+    | typeof LEGACY_VERSION
+    | typeof PRE_SPIN_VERSION;
   activeKeystones: readonly Keystone[];
   runs: [number, number][];
 }

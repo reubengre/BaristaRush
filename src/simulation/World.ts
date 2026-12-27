@@ -4,8 +4,8 @@ import { rulesFor, type Keystone, type Rules } from "../campaign/Keystones";
 import { Entities } from "../systems/EntitySystem";
 import { physics as c, dt } from "../config/physics";
 import type { InputFrame } from "../input/InputManager";
-import type { LevelDefinition, Point } from "../levels/LevelDefinition";
-import { collide } from "./Collision";
+import type { LevelDefinition, Point, Rect } from "../levels/LevelDefinition";
+import { above, collide } from "./Collision";
 type Movement =
   "Grounded" | "Jumping" | "Falling" | "SpinJump" | "ButtStomp" | "Dead";
 export class Player {
@@ -40,7 +40,23 @@ function move(p: Player, i: InputFrame, entities: Entities) {
   const c = entities.rules.physics;
   const v = p.velocity;
   p.previous = { ...p.position };
-  if (i.stomp && !p.grounded && p.movement !== "ButtStomp") {
+  const { platforms, roofs } = entities.level;
+  const supports = (b: Rect) =>
+    Math.abs(b.y + b.h - p.position.y) < 1e-6 && above(p.position, b);
+  const dropping =
+    p.grounded &&
+    i.jump &&
+    i.drop &&
+    !i.spin &&
+    (roofs.some(supports) ||
+      platforms.some((b) => b.dropThrough && supports(b)));
+  if (dropping) {
+    p.grounded = false;
+    p.buffer = p.coyote = 0;
+    p.movement = "Falling";
+    v.y = -3;
+  }
+  if (!dropping && i.stomp && !p.grounded && p.movement !== "ButtStomp") {
     p.movement = "ButtStomp";
     p.delay = c.delay;
     p.coyote = p.buffer = 0;
@@ -56,7 +72,7 @@ function move(p: Player, i: InputFrame, entities: Entities) {
     const change =
       (p.grounded ? (i.move ? c.groundAccel : c.brake) : c.airAccel) * dt;
     v.x += Math.max(-change, Math.min(change, target - v.x));
-    if (i.jump || i.spin) {
+    if (!dropping && (i.jump || i.spin)) {
       p.buffer = c.buffer;
       p.spinBuffered = i.spin;
     }
@@ -70,8 +86,16 @@ function move(p: Player, i: InputFrame, entities: Entities) {
     v.y = Math.max(-c.maxFall, v.y - gravity * dt);
   }
   const supported = p.grounded;
-  p.grounded = collide(p.position, v, entities.level.platforms);
-  entities.land(p, i.held);
+  // Only ignore the current support for the first descending step. Once
+  // below its top, the normal sweeps catch even closely stacked ledges.
+  p.grounded = collide(
+    p.position,
+    v,
+    dropping
+      ? platforms.filter((b) => !b.dropThrough || !supports(b))
+      : platforms,
+  );
+  entities.land(p, i.held, dropping ? p.previous.y : undefined);
   if (p.grounded) {
     p.movement = "Grounded";
     p.coyote = 0;
@@ -128,7 +152,7 @@ export class World {
     move(p, input, this.entities);
     if (prior !== "SpinJump" && p.movement === "SpinJump")
       p.spinStart = this.tick - 1;
-    this.entities.advance(p);
+    this.entities.advance(p, this.tick);
     if (p.position.y <= this.level.deathY) {
       p.movement = "Dead";
       return "DEAD";

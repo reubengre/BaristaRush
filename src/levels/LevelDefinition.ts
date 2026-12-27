@@ -3,7 +3,7 @@ export type Point = { x: number; y: number };
 export type Rect = Point & { id: string; w: number; h: number };
 export type Act = 1 | 2 | 3;
 export type Enemy = Rect & {
-  type: "mug";
+  type: "mug" | "boiler" | "crab" | "sentinel";
   patrolMinX: number;
   patrolMaxX: number;
   speed: number;
@@ -21,7 +21,7 @@ export interface LevelDefinition {
   version: number;
   spawn: Point;
   deathY: number;
-  platforms: Rect[];
+  platforms: (Rect & { dropThrough?: boolean })[];
   goal: Rect;
   acts: { act: Act; name: string; x: number }[];
   roofs: Rect[];

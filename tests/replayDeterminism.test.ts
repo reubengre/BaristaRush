@@ -100,7 +100,14 @@ it("retries a real checkpoint death on the next recorded tick", () => {
 
 it("plays a br-5.1 ghost on its original geometry and isolates new boards", () => {
   const { replay, ...result } = scriptedRun("secret").world.entities.result!;
-  const old = decode(encode({ ...replay!, rulesetVersion: "br-5.1" }));
+  // Older recorders only stored the seven original input bits.
+  const old = decode(
+    encode({
+      ...replay!,
+      runs: replay!.runs.map(([n, mask]) => [n, mask & 127]),
+      rulesetVersion: "br-5.1",
+    }),
+  );
   const player = new ReplayPlayer(old);
   expect(player.world.level.version).toBe(1);
   expect(StageRegistry.get(old.stageId)?.version).toBe(2);

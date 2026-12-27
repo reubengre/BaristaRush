@@ -1,3 +1,4 @@
+import { districtEnemy } from "./DistrictEnemies";
 import { Feel } from "./Feel";
 import type { Preferences } from "../storage/Preferences";
 import { poseOf, drawGhost } from "./GhostRenderer";
@@ -259,7 +260,9 @@ export class GameRenderer {
         if (!visible(b)) continue;
         const w = Math.round(b.w * unit),
           h = Math.round(b.h * unit),
-          roof = blocks === l.roofs;
+          roof =
+            blocks === l.roofs ||
+            ("dropThrough" in b && b.dropThrough === true);
         if (detailed) {
           // Reuse short, brick-aligned strips even on streets hundreds of units long.
           const strip = 24 * unit;
@@ -359,6 +362,8 @@ export class GameRenderer {
     }
     let flight = 0;
     for (const b of e.enemies) {
+      const kind = b.type;
+      const charged = b.charged;
       if (b.launch && !this.feel.reduced) {
         const age = Math.max(0, (time - b.launch.tick) / hz);
         if (age < 0.65) {
@@ -366,8 +371,13 @@ export class GameRenderer {
           const fx = mid(b) + dir * age * unit * 16;
           const fy = (b.y + age * (10 - 18 * age)) * unit + 16;
           const bot = this.sprite(
-            `tumble-${flight++}-${detailed}`,
-            () => (detailed ? artFrame("mug") : mug(0)),
+            `tumble-${kind}-${flight++}-${detailed}`,
+            () =>
+              kind !== "mug"
+                ? districtEnemy(kind, 0, false)
+                : detailed
+                  ? artFrame("mug")
+                  : mug(0),
             fx,
             fy,
             6,
@@ -395,7 +405,17 @@ export class GameRenderer {
       }
       if (!visible(b) || e.removed.has(b.id)) continue;
       const ex = lerp(b.previousX, b.x) + (b.w * unit) / 2;
-      if (detailed)
+      if (kind !== "mug") {
+        this.sprite(
+          `enemy-${kind}-${frame}-${charged}`,
+          () => districtEnemy(kind, frame, charged),
+          ex,
+          b.y * unit,
+          4,
+          b.direction > 0,
+          0.8,
+        );
+      } else if (detailed)
         this.actor("mug", ex, b.y * unit, 4, 34 + (frame % 2), b.direction > 0);
       else
         this.sprite(

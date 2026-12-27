@@ -1,4 +1,8 @@
-import { LEGACY_VERSION, RULESET_VERSION } from "./ReplayTypes";
+import {
+  LEGACY_VERSION,
+  RULESET_VERSION,
+  PRE_DROP_VERSION,
+} from "./ReplayTypes";
 import { World, Player } from "../simulation/World";
 import { StageRegistry, legacyStages } from "../campaign/StageRegistry";
 import { unpack, validReplay } from "./ReplayCodec";
@@ -10,13 +14,20 @@ export class ReplayPlayer {
   private stopped = false;
   constructor(private replay: ReplayData) {
     if (!validReplay(replay)) throw Error("Incompatible replay");
+    const version = replay.rulesetVersion;
+    const stage = (
+      version === LEGACY_VERSION ? legacyStages : StageRegistry
+    ).get(replay.stageId)!;
+    // Earlier races used steady mug patrols in every district.
     this.world = new World(
-      (replay.rulesetVersion === LEGACY_VERSION
-        ? legacyStages
-        : StageRegistry
-      ).get(replay.stageId)!,
+      version === RULESET_VERSION
+        ? stage
+        : {
+            ...stage,
+            enemies: stage.enemies.map((e) => ({ ...e, type: "mug" as const })),
+          },
       replay.activeKeystones,
-      replay.rulesetVersion === RULESET_VERSION,
+      version === RULESET_VERSION || version === PRE_DROP_VERSION,
     );
   }
   step() {
