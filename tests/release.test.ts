@@ -73,7 +73,7 @@ it("observes live jumps once and never emits from a ghost", () => {
   g.pause();
   g.frame(1000);
   expect(emit).toHaveBeenCalledTimes(1);
-  expect(RULESET_VERSION).toBe("br-5.1");
+  expect(RULESET_VERSION).toBe("br-5.2");
   const replay = scriptedRun("secret").world.entities.result!.replay!;
   expect(new ReplayPlayer(replay).finish()).toMatchObject({
     tick: 1584,

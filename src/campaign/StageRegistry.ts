@@ -17,16 +17,20 @@ import * as sunsetturbines from "../levels/district4/sunset-turbines";
 import * as emeraldspan from "../levels/district4/emerald-span";
 import * as overdrivevault from "../levels/district4/overdrive-vault";
 import * as reservesummit from "../levels/district4/reserve-summit";
-import { morningRush } from "../levels/morningRush";
+import { morningRush, originalMorningRush } from "../levels/morningRush";
 import type { Stage } from "../levels/course";
-export const stages: readonly { title: string; level: Stage }[] = [
+const morningDetails = {
+  theme: "market",
+  totalBeans: 36,
+  totalGoldenCups: 3,
+} as const;
+const definitions = [
   {
     title: "Morning Rush",
     level: {
       ...morningRush,
-      theme: "market",
-      totalBeans: 36,
-      totalGoldenCups: 3,
+      ...morningDetails,
+      legacy: { ...originalMorningRush, ...morningDetails },
     },
   },
   pastryalley,
@@ -49,6 +53,14 @@ export const stages: readonly { title: string; level: Stage }[] = [
   overdrivevault,
   reservesummit,
 ];
+export const legacyStages = new Map(
+  definitions.map(({ level }) => [level.id, level.legacy]),
+);
+export const stages: readonly { title: string; level: Stage }[] =
+  definitions.map(({ title, level: { legacy, ...level } }) => ({
+    title,
+    level,
+  }));
 export const StageRegistry = new Map(
   stages.map(({ level }) => [level.id, level]),
 );

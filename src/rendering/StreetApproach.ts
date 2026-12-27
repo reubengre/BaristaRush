@@ -1,3 +1,4 @@
+import type { District } from "../campaign/Districts";
 import { Pixels } from "./Pixels";
 import type { Pose } from "./Sprites";
 
@@ -22,7 +23,7 @@ const cells = {
 } as const;
 export type Cell = keyof typeof cells;
 const sheet = document.querySelector<HTMLImageElement>("#street-sprites")!;
-const facade = document.querySelector<HTMLImageElement>("#street-cafe")!;
+export const facade = document.querySelector<HTMLImageElement>("#street-cafe")!;
 export function ready() {
   return (
     sheet.complete &&
@@ -42,15 +43,14 @@ export function artFrame(name: Cell) {
   picture.ctx.drawImage(sheet, x, y, w, h, 0, 0, w, h);
   return picture;
 }
-export function street() {
-  const a = new Pixels(1152, 648);
-  a.ctx.drawImage(facade, 0, 0, a.w, a.h);
-  return a;
-}
-
 // Half-unit stone coping, staggered brick courses and a shaded brass run.
 // Drawing at double resolution keeps each masonry joint a single texel.
-export function masonry(width: number, height: number) {
+export function masonry(
+  width: number,
+  height: number,
+  d?: District,
+  roof = false,
+) {
   const w = width * 2,
     h = height * 2;
   const a = new Pixels(w, h);
@@ -102,7 +102,34 @@ export function masonry(width: number, height: number) {
       a.box(x + 1, 31, 1, 11, "#f5cd7c");
     }
   }
+  if (d) {
+    a.ctx.globalCompositeOperation = "source-atop";
+    a.ctx.globalAlpha = d.id >= 3 ? 0.63 : 0.28;
+    a.box(0, 0, w, h, d.tile);
+    a.ctx.globalAlpha = 1;
+    a.ctx.globalCompositeOperation = "source-over";
+    a.box(0, 0, w, 2, d.edge);
+  }
+  if (roof) {
+    a.box(0, h - 5, w, 5, "#241b18");
+    a.box(1, h - 4, w - 2, 2, d?.accent ?? "#79be88");
+    for (let x = 6; x < w; x += 24) a.frame(x, h - 7, 5, 6, "#ffcf73");
+  }
   a.box(0, 0, 1, h, "#463336");
   a.box(w - 1, 0, 1, h, "#463336");
+  return a;
+}
+
+// Below pavement, the painted sidewalk must never read as a walkable bridge.
+export function cellar() {
+  const a = new Pixels(1, 192);
+  a.box(0, 0, 1, 192, "#17141f");
+  for (const [i, color] of [
+    "#483237",
+    "#382933",
+    "#2c222c",
+    "#221c28",
+  ].entries())
+    a.box(0, i * 7, 1, 7, color);
   return a;
 }

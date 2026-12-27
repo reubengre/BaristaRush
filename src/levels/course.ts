@@ -37,7 +37,13 @@ export interface Plan {
 }
 // Coordinates are authored in world units. Each feature owns its visible geometry,
 // rewards and trigger bounds. Gaps and pockets cut the pavement after layout.
-export function course(district: District["id"], plan: Plan): Stage {
+export function course(district: District["id"], plan: Plan) {
+  return { ...layout(district, plan, 2), legacy: layout(district, plan, 1) };
+}
+
+// Replay the original geometry for br-5.1 input logs, including patrols and triggers.
+function layout(district: District["id"], plan: Plan, version: 1 | 2): Stage {
+  const current = version === 2;
   const { id, sections, end, checkpoint, shield, espresso } = plan;
   const theme = districts[district - 1].theme;
   const cuts: [number, number][] = [];
@@ -50,7 +56,7 @@ export function course(district: District["id"], plan: Plan): Stage {
   ): Rect => ({ id: id + "-" + name, x, y, w, h });
   const l: Stage = {
     id,
-    version: 1,
+    version,
     theme,
     totalBeans: plan.totalBeans,
     totalGoldenCups: 3,
@@ -80,9 +86,15 @@ export function course(district: District["id"], plan: Plan): Stage {
   function roof(x: number, top: number, w: number) {
     l.roofs.push(rect("ledge-" + x, x, top - 0.6, w, 0.6));
   }
-  function pad(x: number, top = 1.5) {
+  function pad(x: number, top = 1.5, extraLeft = 0) {
     l.awnings.push({
-      ...rect("spring-" + x, x - 1.75, top - 0.3, 3.5, 0.3),
+      ...rect(
+        "spring-" + x,
+        x - 1.75 - extraLeft,
+        top - 0.3,
+        3.5 + extraLeft,
+        0.3,
+      ),
       impulse: district === 2 ? 15 : 14,
     });
   }
@@ -160,7 +172,12 @@ export function course(district: District["id"], plan: Plan): Stage {
           // Jump through the perch, then spin off the patroller to the mezzanine.
           roof(x, 1.7, 10);
           mug(x + 5, 1.7);
-          roof(x + 9, 6.1, 9);
+          // Keep a way up even after the patroller is gone.
+          if (current) {
+            roof(x + 1.25, 3.3, 3);
+            roof(x + 4.5, 4.9, 3.5);
+            roof(x + 7.5, 6.1, 10.5);
+          } else roof(x + 9, 6.1, 9);
           bean(x + 1, 2.1);
           bean(x + 4, 3);
           bean(x + 9, 6.6);
@@ -168,8 +185,10 @@ export function course(district: District["id"], plan: Plan): Stage {
           break;
         case "chain":
           pad(x);
-          pad(x + 9, 4.5);
-          roof(x + 14, 7, 10);
+          // Catch a walking bounce under Heavy Roast as well as a full sprint.
+          pad(x + 9, 4.5, current ? 4 : 0);
+          if (current) roof(x + 8.25, 7, 15.75);
+          else roof(x + 14, 7, 10);
           bean(x, 2.2);
           bean(x + 6, 5.4);
           bean(x + 11, 6.2);
@@ -181,7 +200,8 @@ export function course(district: District["id"], plan: Plan): Stage {
         case "hatch": {
           const height = kind === "tower" ? 5 : 3.6;
           pad(x);
-          roof(x + 5, height, 14);
+          if (current) roof(x + 3.5, height, 15.5);
+          else roof(x + 5, height, 14);
           if (kind === "tower") roof(x + 12, height + 1.7, 6);
           bean(x, 2);
           bean(x + 4, 4.3);
@@ -201,7 +221,14 @@ export function course(district: District["id"], plan: Plan): Stage {
     left = to;
   }
   for (const [start, top, width, guard] of plan.skywalks) {
-    roof(start, top, width);
+    // Keep the far edge and guards fixed. Join the preceding upper ledge
+    // with at most two units of air, measured from the last takeoff.
+    const previous = l.roofs
+      .filter((r) => r.x + r.w <= start && r.y + r.h >= 3.5)
+      .sort((a, b) => b.x - a.x)[0];
+    const gap = previous ? start - previous.x - previous.w : 0;
+    const extra = current && gap <= 6 ? Math.max(0, gap - 2) : 0;
+    roof(start - extra, top, width + extra);
     if (guard === "mug") mug(start + 2, top);
     if (guard === "steam")
       l.hazards.push({

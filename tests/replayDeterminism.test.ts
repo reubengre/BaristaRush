@@ -1,3 +1,4 @@
+import { validEntry } from "../src/leaderboard/LeaderboardTypes";
 import { it, expect } from "vitest";
 import { ReplayPlayer } from "../src/replay/ReplayPlayer";
 import { decode, encode } from "../src/replay/ReplayCodec";
@@ -95,4 +96,25 @@ it("retries a real checkpoint death on the next recorded tick", () => {
   expect(ghost.world.tick).toBe(w.tick + 1);
   expect(ghost.world.player.previous).toEqual(w.level.checkpoint!.spawn);
   expect(ghost.world.entities.beans).toBe(w.entities.beans);
+});
+
+it("plays a br-5.1 ghost on its original geometry and isolates new boards", () => {
+  const { replay, ...result } = scriptedRun("secret").world.entities.result!;
+  const old = decode(encode({ ...replay!, rulesetVersion: "br-5.1" }));
+  const player = new ReplayPlayer(old);
+  expect(player.world.level.version).toBe(1);
+  expect(StageRegistry.get(old.stageId)?.version).toBe(2);
+  expect(player.finish()).toEqual(result);
+  expect(
+    validEntry(
+      {
+        playerName: "Test",
+        score: result.total,
+        timeTicks: player.world.tick,
+        exitType: "secret",
+        replay: old,
+      },
+      old.stageId,
+    ),
+  ).toBe(false);
 });

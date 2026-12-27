@@ -3,12 +3,13 @@ import type { Preferences } from "../storage/Preferences";
 import { poseOf, drawGhost } from "./GhostRenderer";
 import { drawBoss } from "./BossScene";
 import { districts, type District } from "../campaign/Districts";
-import { districtArt, tiles, fittings } from "./DistrictScene";
+import { districtArt } from "./DistrictScene";
 import {
   artFrame,
   poseFrame,
   ready,
-  street,
+  facade,
+  cellar,
   masonry,
   type Cell,
 } from "./StreetApproach";
@@ -50,11 +51,22 @@ export class GameRenderer {
       this.camera.top = Math.ceil(innerHeight * scale);
       this.camera.updateProjectionMatrix();
     }
-    this.renderer.setSize(this.camera.right * 2, this.camera.top * 2, false);
+    // Keep movement on the art grid while resolving the painted plates at display density.
+    const density = Math.min(
+      devicePixelRatio || 1,
+      2,
+      2560 / innerWidth,
+      1600 / innerHeight,
+    );
+    this.renderer.setSize(
+      Math.round(innerWidth * density),
+      Math.round(innerHeight * density),
+      false,
+    );
   };
   private sprite(
     key: string,
-    make: () => Pixels,
+    make: () => Pixels | HTMLImageElement,
     x: number,
     y: number,
     z: number,
@@ -63,8 +75,12 @@ export class GameRenderer {
   ) {
     let material = this.frames.get(key);
     if (!material) {
-      const source = make().canvas;
-      const texture = new T.CanvasTexture(source);
+      const source = make();
+      const texture =
+        source instanceof Pixels
+          ? new T.CanvasTexture(source.canvas)
+          : new T.Texture(source);
+      texture.needsUpdate = true;
       texture.colorSpace = T.SRGBColorSpace;
       texture.magFilter = texture.minFilter = T.NearestFilter;
       texture.generateMipmaps = false;
@@ -133,69 +149,54 @@ export class GameRenderer {
     );
     sprite.position.x = Math.round(x * 2) / 2;
   }
-  private approach(x: number, y: number, menu: boolean) {
+  private approach(x: number, y: number, menu: boolean, d?: District) {
     const camera = this.camera;
+    const image = (d && districtArt(d.theme)) || facade;
+    const aspect = image.naturalWidth / image.naturalHeight;
     const width = Math.ceil(
-      Math.max(camera.right, (camera.top * 16) / 9) * 1.05,
+      Math.max(camera.right, camera.top * aspect) * (d ? 1.18 : 1.05),
     );
-    const height = Math.ceil((width * 9) / 16);
-    const offset = menu ? 0 : Math.floor(x * 0.12);
+    const height = Math.ceil(width / aspect);
+    // Pan within the overscan. Never wrap a non-tileable building across the viewport.
+    const pan = menu ? 0.5 : 0.5 - 0.45 * Math.cos(x * 0.0014);
+    const left = camera.position.x - Math.round((width - camera.right) * pan);
     const base =
       camera.position.y +
-      Math.max(
-        camera.top - height,
+      T.MathUtils.clamp(
         Math.round(
           camera.top * 0.84 -
             height * 0.845 -
             Math.max(0, y - 2.35 * unit) * 0.13,
         ),
+        camera.top - height,
+        0,
       );
-    for (let i = -(offset % width); i < camera.right; i += width) {
-      const sprite = this.sprite(
-        "cafe-street",
-        street,
-        camera.position.x + i + width / 2,
-        base,
-        -5,
-      );
-      sprite.scale.set(width, height, 1);
-      sprite.position.x = camera.position.x + i + width / 2;
-    }
-    for (const location of [-4, 13, 42, 70, 98]) {
-      const pos = location * unit + x * 0.08;
-      if (Math.abs(pos - x) < camera.right) {
-        this.actor("crates", pos, 0, -1, 27);
-        this.actor("plant", pos - 21, 1, -2, 34);
-      }
-    }
-  }
-  private districtBackdrop(d: District, x: number, y: number, end: number) {
-    const camera = this.camera;
-    const width = Math.round(camera.right * 1.22);
-    const height = Math.ceil(Math.max(camera.top * 1.21, width * 0.69));
-    const progress = T.MathUtils.clamp(x / (unit * end), 0, 1);
-    const bottom =
-      camera.position.y +
-      Math.max(camera.top - height, Math.round(-camera.top * 0.07 - y * 0.17));
     const plate = this.sprite(
-      d.theme,
-      () => districtArt(d),
-      camera.position.x +
-        width / 2 -
-        Math.round(progress * (width - camera.right)),
-      bottom,
-      -6,
+      image.src,
+      () => image,
+      left + width / 2,
+      base,
+      -5,
     );
     plate.scale.set(width, height, 1);
-    const start = Math.floor(camera.position.x * 0.71);
-    for (let i = Math.floor(start / 184); i * 184 - start < camera.right; i++) {
-      this.sprite(
-        d.theme + "-props",
-        () => fittings(d),
-        camera.position.x + i * 184 - start + 92,
-        -Math.max(0, y * 0.25),
-        -4,
-      );
+    plate.position.x = left + width / 2;
+    const depth = this.sprite(
+      "cellar",
+      cellar,
+      camera.position.x + camera.right / 2,
+      -192,
+      -3,
+    );
+    depth.scale.x = camera.right + 16;
+    const start = camera.position.x - x * 0.08;
+    for (
+      let i = Math.floor((start / unit - 13) / 27);
+      i * 27 + 13 < (start + camera.right + 50) / unit;
+      i++
+    ) {
+      const pos = (13 + i * 27) * unit + x * 0.08;
+      this.actor("crates", pos, 0, -1, 27);
+      this.actor("plant", pos - 21, 1, -2, 34);
     }
   }
   private backdrop() {
@@ -237,9 +238,7 @@ export class GameRenderer {
     const district = districts.find(
       (d) => d.theme === l.theme && l.id !== "morning-rush-01",
     );
-    const detailed =
-      ready() &&
-      (menu || !!district || (l.acts.length > 0 && p.position.x < l.acts[1].x));
+    const detailed = ready();
     if (this.arena !== !!world.boss) {
       this.arena = !!world.boss;
       this.resize();
@@ -248,12 +247,7 @@ export class GameRenderer {
       this.camera.position.x = Math.round(7 * unit - this.camera.right / 2);
       this.camera.position.y = -Math.round(this.camera.top * 0.16);
     } else this.camera.follow(x, y, menu, detailed);
-    if (
-      district &&
-      document.querySelector<HTMLImageElement>("#districts")!.naturalWidth
-    )
-      this.districtBackdrop(district, x, y, l.goal.x);
-    else if (detailed) this.approach(x, y, menu);
+    if (detailed) this.approach(x, y, menu, menu ? undefined : district);
     else this.backdrop();
     const visible = (b: { x: number; w: number }) =>
       unit * (b.x + b.w) >= this.camera.position.x - 24 &&
@@ -265,26 +259,28 @@ export class GameRenderer {
         const w = Math.round(b.w * unit),
           h = Math.round(b.h * unit),
           roof = blocks === l.roofs;
-        if (district) {
-          this.sprite(
-            district.theme + "-" + w + "," + h,
-            () => tiles(w, h, district),
-            mid(b),
-            Math.round((b.y + b.h) * unit) - h,
-            0,
-          );
-          continue;
-        }
         if (detailed) {
-          this.sprite(
-            "stone-" + w + "," + h,
-            () => masonry(w, h),
-            mid(b),
-            Math.round((b.y + b.h) * unit) - h,
-            0,
-            false,
-            0.5,
-          );
+          // Reuse short, brick-aligned strips even on streets hundreds of units long.
+          const strip = 24 * unit;
+          const left = Math.round(b.x * unit);
+          for (let offset = 0; offset < w; offset += strip) {
+            const width = Math.min(strip, w - offset);
+            const start = left + offset;
+            if (
+              start > this.camera.position.x + this.camera.right + 24 ||
+              start + width < this.camera.position.x - 24
+            )
+              continue;
+            this.sprite(
+              `stone-${district?.theme}-${roof}-${width},${h}`,
+              () => masonry(width, h, district, roof),
+              start + width / 2,
+              Math.round((b.y + b.h) * unit) - h,
+              0,
+              false,
+              0.5,
+            );
+          }
           continue;
         }
         this.sprite(
@@ -306,15 +302,19 @@ export class GameRenderer {
       if (detailed) {
         const height =
           Math.round(b.h * unit + Math.min(28, b.y * unit)) - press;
-        this.actor(
-          "awning",
-          mid(b),
-          Math.round((b.y + b.h) * unit) - height - press,
-          1,
-          height,
-          false,
-          b.w * unit,
-        );
+        // Long catch zones use twin spring assemblies instead of stretched stripes.
+        const count = Math.ceil(b.w / 4);
+        const width = (b.w * unit) / count;
+        for (let i = 0; i < count; i++)
+          this.actor(
+            "awning",
+            b.x * unit + (i + 0.5) * width,
+            Math.round((b.y + b.h) * unit) - height - press,
+            1,
+            height,
+            false,
+            width,
+          );
         continue;
       }
       this.sprite(
@@ -373,6 +373,16 @@ export class GameRenderer {
     for (const items of [l.collectibles, l.powerUps])
       for (const b of items) {
         if (!visible(b) || e.removed.has(b.id)) continue;
+        if (detailed && b.kind === "whipped_cream_shield") {
+          this.actor(
+            "crest",
+            mid(b),
+            b.y * unit + Math.sin(tick * 0.1 + b.x) * 1.5,
+            4,
+            26,
+          );
+          continue;
+        }
         if (detailed && (b.kind === "bean" || b.kind === "golden_cup")) {
           this.actor(
             b.kind,

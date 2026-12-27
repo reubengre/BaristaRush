@@ -1,3 +1,4 @@
+import { sceneUrl } from "../rendering/DistrictScene";
 import { gate } from "../rendering/GateScene";
 import { arenas, bossAvailable } from "../campaign/CampaignGraph";
 import type { BossId } from "../entities/Boss";
@@ -162,7 +163,7 @@ export class OverworldUI {
         ? "—"
         : score + " pts" + (ticks === null ? "" : " · " + time(ticks));
     return `<div class="postcard">
- <div class="stage-art" style="background-position:${position(n.districtId)}"><span>STAGE ${n.stageNumber}</span></div>
+ <div class="stage-art" style="background-image:url('${sceneUrl(n.id, n.theme)}')"><span>STAGE ${n.stageNumber}</span></div>
  <div class="stage-info">
  <h2>${n.title}</h2><div class="rank">${this.badge()}</div>
  <dl><dt>Ranked</dt><dd>${pb(r.bestRankedScore, r.bestRankedTimeTicks)}</dd>

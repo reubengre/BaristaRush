@@ -155,7 +155,8 @@
   flex-direction: column;
 }
 .stage-art {
-  background-image: url("../rendering/art/districts.png");
+  background-position: center;
+  background-size: cover;
   flex: 1;
   min-height: 80px;
   border-bottom: 4px solid #241b18;
