@@ -1,5 +1,6 @@
+import { LEGACY_VERSION } from "./ReplayTypes";
 import { World, Player } from "../simulation/World";
-import { StageRegistry } from "../campaign/StageRegistry";
+import { StageRegistry, legacyStages } from "../campaign/StageRegistry";
 import { unpack, validReplay } from "./ReplayCodec";
 import type { ReplayData } from "./ReplayTypes";
 export class ReplayPlayer {
@@ -10,7 +11,10 @@ export class ReplayPlayer {
   constructor(private replay: ReplayData) {
     if (!validReplay(replay)) throw Error("Incompatible replay");
     this.world = new World(
-      StageRegistry.get(replay.stageId)!,
+      (replay.rulesetVersion === LEGACY_VERSION
+        ? legacyStages
+        : StageRegistry
+      ).get(replay.stageId)!,
       replay.activeKeystones,
     );
   }

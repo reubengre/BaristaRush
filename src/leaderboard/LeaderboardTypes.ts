@@ -44,6 +44,7 @@ export function validEntry(e: Entry, id: string) {
     (e.exitType === "standard" || e.exitType === "secret") &&
     (!("replay" in e) ||
       (validReplay(e.replay, id) &&
+        e.replay.rulesetVersion === RULESET_VERSION &&
         !e.replay.activeKeystones.length &&
         e.replay.runs.reduce((sum, [n]) => sum + n, 0) === e.timeTicks))
   );

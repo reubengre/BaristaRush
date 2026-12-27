@@ -19,7 +19,7 @@ function beans(act: Act, ...points: [number, number][]): Pickup[] {
 function cup(act: Act, x: number, y: number): Pickup {
   return { id: "cup-" + act, act, kind: "golden_cup", x, y, w: 0.7, h: 0.8 };
 }
-export const morningRush: LevelDefinition = {
+export const originalMorningRush: LevelDefinition = {
   id: "morning-rush-01",
   version: 1,
   spawn: { x: 0, y: 0 },
@@ -173,4 +173,21 @@ export const morningRush: LevelDefinition = {
   },
   secretExit: { id: "tube", x: 209, y: 6, w: 2, h: 0.5 },
   goal: { id: "bell", x: 382, y: 0, w: 2, h: 14 },
+};
+
+export const morningRush: LevelDefinition = {
+  ...originalMorningRush,
+  version: 2,
+  roofs: [
+    ...originalMorningRush.roofs.map((r) =>
+      r.id === "chimney"
+        ? slab("chimney", 199, 6, 15)
+        : r.id === "spire"
+          ? slab("spire", 312, 5, 12)
+          : r,
+    ),
+    // Return to the high cup from the loft even after defeating the mug.
+    slab("loft-step", 188, 5.2, 3.5),
+    slab("pocket-step", 185, 6.7, 3.5),
+  ],
 };

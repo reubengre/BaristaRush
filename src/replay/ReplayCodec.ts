@@ -6,6 +6,7 @@ import {
   MAX_RUNS,
   MAX_TICKS,
   RULESET_VERSION,
+  LEGACY_VERSION,
   type ReplayData,
 } from "./ReplayTypes";
 
@@ -36,7 +37,8 @@ export function validReplay(
   const r = value as ReplayData;
   if (
     !r ||
-    r.rulesetVersion !== RULESET_VERSION ||
+    (r.rulesetVersion !== RULESET_VERSION &&
+      r.rulesetVersion !== LEGACY_VERSION) ||
     !StageRegistry.has(r.stageId) ||
     (stage !== undefined && r.stageId !== stage) ||
     Object.keys(r).length !== 4 ||
