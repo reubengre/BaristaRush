@@ -35,10 +35,12 @@ export class Entities {
   constructor(
     readonly level: LevelDefinition,
     readonly rules: Rules,
+    private spinAttack: boolean,
   ) {
     this.enemies = level.enemies.map((e) => ({
       ...e,
       previousX: e.x,
+      launch: undefined as { tick: number; direction: number } | undefined,
       direction: 1,
     }));
   }
@@ -117,28 +119,36 @@ export class Entities {
       p.espresso = p.tier === 2 ? c.espresso : 0;
     }
     if (l.checkpoint && hit(l.checkpoint)) this.checkpoint = true;
+    const spinning = this.spinAttack && p.movement === "SpinJump";
     for (const e of this.enemies) {
-      if (
-        this.removed.has(e.id) ||
-        !crosses(p.previous, p.position, e, e.previousX)
-      )
-        continue;
+      if (this.removed.has(e.id)) continue;
+      // The arm sweep reaches beyond the body, with no extra vertical reach.
+      const reach = spinning ? 0.35 : 0;
+      if (!crosses(p.previous, p.position, e, e.previousX, reach)) continue;
       const top = e.y + e.h;
       const t = (p.previous.y - top) / (p.previous.y - p.position.y);
       const relativeX =
         p.previous.x -
         e.previousX +
         t * (p.position.x - p.previous.x - e.x + e.previousX);
-      if (
+      const stomp =
         t >= 0 &&
         t <= 1 &&
         p.previous.y > p.position.y &&
         relativeX > -c.width / 2 &&
-        relativeX < e.w + c.width / 2
-      ) {
+        relativeX < e.w + c.width / 2;
+      if (stomp || spinning) {
         this.removed.add(e.id);
         this.stomps++;
-        bounce(p, top, p.movement === "SpinJump" ? c.spinRecoil : c.recoil);
+        if (spinning) {
+          const dx = e.x + e.w / 2 - p.position.x;
+          e.launch = {
+            tick,
+            direction: Math.abs(dx) < 0.1 ? p.facing : Math.sign(dx),
+          };
+        }
+        if (stomp)
+          bounce(p, top, p.movement === "SpinJump" ? c.spinRecoil : c.recoil);
       } else damage(p);
     }
     for (const h of l.hazards) if (hit(h)) damage(p);

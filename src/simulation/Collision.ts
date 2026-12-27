@@ -49,7 +49,13 @@ export function collide(p: Point, v: Point, blocks: Rect[]) {
 }
 
 // Sweep feet relative to a moving rectangle, expanding by the player's extents.
-export function crosses(from: Point, to: Point, b: Rect, previousX = b.x) {
+export function crosses(
+  from: Point,
+  to: Point,
+  b: Rect,
+  previousX = b.x,
+  extraReach = 0,
+) {
   let enter = 0,
     leave = 1;
   function axis(start: number, end: number, min: number, max: number) {
@@ -61,7 +67,11 @@ export function crosses(from: Point, to: Point, b: Rect, previousX = b.x) {
     return enter < leave;
   }
   return (
-    axis(from.x - previousX, to.x - b.x, -half, b.w + half) &&
-    axis(from.y, to.y, b.y - c.height, b.y + b.h)
+    axis(
+      from.x - previousX,
+      to.x - b.x,
+      -half - extraReach,
+      b.w + half + extraReach,
+    ) && axis(from.y, to.y, b.y - c.height, b.y + b.h)
   );
 }

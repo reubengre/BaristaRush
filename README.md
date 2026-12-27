@@ -36,7 +36,7 @@ Use the left stick or D-pad, A to jump, B/Y to spin, X/RB/RT to run and down to 
 
 ## Morning Rush
 
-- Jump onto the striped awnings. Hold jump through contact for a higher bounce. Land on patrolling mugs from above to defeat them. Spin onto a rooftop mug for the extra lift needed to reach the cup pocket.
+- Jump onto the striped awnings. Hold jump through contact for a higher bounce. Spin through the side of a mug to kick it away and keep moving. Land on a mug while spinning for an extra-high bounce.
 - Avoid spills, signs and steam. A blue cream cup absorbs one hit. Orange Double Espresso replaces the shield with eight seconds of speed and immunity. Pits always kill.
 - Raise the flag at the start of Act 2. Respawn returns there with elapsed time and collected items intact. R starts a fresh run. Stomp the striped floor for a lower bean pocket or the high green hatch for the secret finish.
 - Each bean and defeated mug scores one point. Cups give ten each and the secret exit gives fifteen. Every two full seconds saved against 150 seconds adds one point. Results track the highest score per exit in this browser. Blocked storage falls back to the current session.

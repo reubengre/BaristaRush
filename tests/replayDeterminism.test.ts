@@ -118,3 +118,20 @@ it("plays a br-5.1 ghost on its original geometry and isolates new boards", () =
     ),
   ).toBe(false);
 });
+
+it.each(["br-5.1", "br-5.2", "br-5.3"] as const)(
+  "applies side attacks only to new inputs under %s",
+  (version) => {
+    const ghost = new ReplayPlayer({
+      stageId: "morning-rush-01",
+      activeKeystones: [],
+      rulesetVersion: version,
+      runs: [[1, 17]],
+    });
+    ghost.world.player.position = { x: 21.9, y: 0 };
+    ghost.step();
+    expect(ghost.world.player.movement).toBe(
+      version === "br-5.3" ? "SpinJump" : "Dead",
+    );
+  },
+);

@@ -1,3 +1,4 @@
+import { cap, trail } from "./MapArt";
 import { sceneUrl } from "../rendering/DistrictScene";
 import { gate } from "../rendering/GateScene";
 import { arenas, bossAvailable } from "../campaign/CampaignGraph";
@@ -137,8 +138,7 @@ export class OverworldUI {
         const found = secret
           ? records[parent.id].secretCleared
           : records[parent.id].standardCleared;
-        const segment = `x1="${parent.districtId === node.districtId ? parent.mapX : -5}" y1="${parent.mapY}" x2="${node.mapX}" y2="${node.mapY}"`;
-        return `<line ${segment} stroke="#241b18" stroke-width="8"/><line ${segment} stroke="${secret ? "#ffc942" : found ? "#75f7bd" : "#eee0be"}" stroke-width="4" ${found ? "" : 'stroke-dasharray="6 6"'}/>`;
+        return trail(parent, node, secret, found);
       })
       .join("");
   }
@@ -188,11 +188,11 @@ export class OverworldUI {
  ${gate(this.save)}<div class="district-tabs">${districts.map((d) => `<button aria-pressed="${d === district}" data-select="${graph[(d.id - 1) * 5].id}"><span>0${d.id}</span> ${d.name}</button>`).join("")}</div>
  <div class="map-grid">
  <div class="routes" style="background-position:${position(n.districtId)}">
- <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${nodes.map((s) => this.route(s)).join("")}</svg>
+ <svg class="roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${nodes.map((s) => this.route(s)).join("")}</svg>
  ${nodes
    .map((s) => {
      const status = stateOf(s, records);
-     return `<button class="node ${status}" aria-label="${s.stageNumber} ${s.title}, ${status.replace("_", " ")}" aria-pressed="${n === s}" data-select="${s.id}" style="left:${s.mapX}%;top:${s.mapY}%"><span>${s.stageNumber}</span><small>${status === "locked" ? "LOCK" : status === "available" ? "OPEN" : status === "cleared_secret" ? "★" : "✓"}</small></button>`;
+     return `<button class="node ${status}" aria-label="${s.stageNumber} ${s.title}, ${status.replace("_", " ")}" aria-pressed="${n === s}" data-select="${s.id}" style="left:${s.mapX}%;top:${s.mapY}%">${cap(status, s.stageNumber)}</button>`;
    })
    .join("")}</div>
  ${this.card(n)}

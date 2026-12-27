@@ -7,6 +7,7 @@ import {
   MAX_TICKS,
   RULESET_VERSION,
   LEGACY_VERSION,
+  PRE_SPIN_VERSION,
   type ReplayData,
 } from "./ReplayTypes";
 
@@ -38,6 +39,7 @@ export function validReplay(
   if (
     !r ||
     (r.rulesetVersion !== RULESET_VERSION &&
+      r.rulesetVersion !== PRE_SPIN_VERSION &&
       r.rulesetVersion !== LEGACY_VERSION) ||
     !StageRegistry.has(r.stageId) ||
     (stage !== undefined && r.stageId !== stage) ||

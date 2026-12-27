@@ -206,3 +206,24 @@ it("allows an interior traversal beneath the counter and across the grate", () =
   expect(w.player.position.x).toBeGreaterThan(152);
   expect(w.player.position.y).toBe(0);
 });
+
+it.each([
+  [21.45, 1],
+  [23.4, -1],
+])("kicks a mug away from x=%s without consuming the spin", (x, direction) => {
+  const w = at(x);
+  w.step({ ...idle, spin: true, move: direction });
+  const mug = w.entities.enemies[0];
+  expect(w.player.movement).toBe("SpinJump");
+  expect(w.player.velocity.x * direction).toBeGreaterThan(0);
+  expect(mug.launch).toEqual({ tick: 1, direction });
+  expect(w.entities.removed.has(mug.id)).toBe(true);
+  for (let i = 0; i < 15; i++) w.step(idle);
+  expect(w.entities.stomps).toBe(1);
+});
+it("keeps hazards dangerous and spin reach local", () => {
+  const w = at(21);
+  w.step({ ...idle, spin: true });
+  expect(w.entities.stomps).toBe(0);
+  expect(at(34).step({ ...idle, spin: true })).toBe("DEAD");
+});

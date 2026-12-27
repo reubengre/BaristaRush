@@ -21,6 +21,7 @@ export class Player {
   coyote = 0;
   buffer = 0;
   spinBuffered = false;
+  spinStart = 0;
   delay = 0;
   cut = false;
   constructor(spawn: Point) {
@@ -92,6 +93,7 @@ export class World {
   constructor(
     readonly source: LevelDefinition,
     selected: readonly Keystone[] = [],
+    spinAttack = true,
   ) {
     this.rules = rulesFor(selected);
     const { checkpoints, shields, patrol } = this.rules;
@@ -111,7 +113,7 @@ export class World {
     const level = this.level;
     if (level.boss) this.boss = new Boss(level.boss);
     this.player = new Player(level.spawn);
-    this.entities = new Entities(level, this.rules);
+    this.entities = new Entities(level, this.rules, spinAttack);
   }
   step(input: InputFrame) {
     if (
@@ -122,7 +124,10 @@ export class World {
       return;
     this.tick++;
     const p = this.player;
+    const prior = p.movement;
     move(p, input, this.entities);
+    if (prior !== "SpinJump" && p.movement === "SpinJump")
+      p.spinStart = this.tick - 1;
     this.entities.advance(p);
     if (p.position.y <= this.level.deathY) {
       p.movement = "Dead";

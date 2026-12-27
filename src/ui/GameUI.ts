@@ -185,7 +185,7 @@ export class GameUI {
     this.touch();
     const { entities: e } = world;
     if (e.result) this.results.draw(e.result, ms);
-    this.timer.textContent = time(world.tick);
+    if (!this.timer.hidden) this.timer.textContent = time(world.tick);
     if (!this.hud.hidden) this.pixels.draw(world);
     if (ms > 0) this.fps = this.fps * 0.9 + 100 / ms;
     if (!this.debug.hidden) {
