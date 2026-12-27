@@ -155,3 +155,29 @@ it("keeps one keyboard binding across restarts and suspends on visibility loss",
     vi.unstubAllGlobals();
   }
 });
+
+it.each([120, 144])(
+  "tracks fractional movement at %i Hz without changing simulation speed",
+  async (rate) => {
+    const { CameraController, unit } =
+      await import("../src/rendering/CameraController");
+    const camera = new CameraController();
+    const game = start();
+    game.input.down("D", "right");
+    const positions = [];
+    for (let i = 0; i < rate; i++) {
+      game.frame(1000 / rate);
+      const { previous, position } = game.world.player;
+      camera.follow(
+        (previous.x + (position.x - previous.x) * game.alpha) * unit,
+        0,
+        false,
+        true,
+      );
+      if (i >= rate / 2) positions.push(camera.position.x);
+    }
+    expect(game.world.tick).toBe(60);
+    for (let i = 1; i < positions.length; i++)
+      expect(positions[i] - positions[i - 1]).toBeCloseTo((5 * unit) / rate);
+  },
+);

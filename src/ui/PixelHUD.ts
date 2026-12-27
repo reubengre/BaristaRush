@@ -14,6 +14,9 @@ import { time } from "./ResultsUI";
 
 const coral = "#ff5041",
   cocoa = "#502c28";
+// Cache the pixel font, not whole strings. The timer changes every tick.
+// Draw the outline layer first so neighboring letters never cover each other.
+const glyphs = new Map<string, Pixels>();
 function outlined(
   a: Pixels,
   x: number,
@@ -21,10 +24,26 @@ function outlined(
   word: string,
   color: string,
 ) {
-  for (let j = -2; j <= 2; j++)
-    for (let i = -2; i <= 2; i++) label(a, x + i, y + j, word, ink, 2);
-  label(a, x + 1, y, word, color, 2);
-  label(a, x, y, word, color, 2);
+  for (const layer of [ink, color]) {
+    let left = x;
+    for (const char of word) {
+      const key = layer + char;
+      let glyph = glyphs.get(key);
+      if (!glyph) {
+        glyph = new Pixels(14, 18);
+        if (layer === ink) {
+          for (let j = 0; j <= 4; j++)
+            for (let i = 0; i <= 4; i++) label(glyph, i, j, char, ink, 2);
+        } else {
+          label(glyph, 3, 2, char, color, 2);
+          label(glyph, 2, 2, char, color, 2);
+        }
+        glyphs.set(key, glyph);
+      }
+      a.ctx.drawImage(glyph.canvas, left - 2, y - 2);
+      left += 12;
+    }
+  }
 }
 export function logo() {
   const a = new Pixels(144, 53);
@@ -51,6 +70,7 @@ export class PixelHUD {
   constructor(private host: HTMLElement) {
     host.append(this.art.canvas);
   }
+  private lastTick = -1;
   draw(w: World) {
     const { entities: e, tick, player: p } = w;
     const a = this.art;
@@ -58,6 +78,14 @@ export class PixelHUD {
       680,
       Math.min(1050, Math.round((innerWidth / innerHeight) * 465)),
     );
+    if (
+      this.lastTick === tick &&
+      this.player === p &&
+      a.w === width &&
+      this.crest
+    )
+      return;
+    this.lastTick = tick;
     if (a.w !== width) {
       a.canvas.width = a.w = width;
       a.ctx.imageSmoothingEnabled = false;

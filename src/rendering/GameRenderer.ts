@@ -15,14 +15,21 @@ import {
 } from "./StreetApproach";
 import * as T from "three";
 import type { Game } from "../core/Game";
-import { physics } from "../config/physics";
+import { physics, hz } from "../config/physics";
 import { CameraController, unit } from "./CameraController";
 import { Pixels } from "./Pixels";
 import { awning, barista, icon, mug } from "./Sprites";
 import { sunset, skyline, cafe, railing, platform } from "./Street";
 import { marker, grate } from "./MorningScene";
 
-// All world-space positions resolve to whole art pixels before projection.
+// Interpolate world positions independently of the nearest-filtered art grid.
+function spinSpark() {
+  const a = new Pixels(9, 9);
+  a.box(3, 0, 3, 9, "#ffb836");
+  a.box(0, 3, 9, 3, "#ffb836");
+  a.box(2, 2, 5, 5, "#fff6c7");
+  return a;
+}
 export class GameRenderer {
   private renderer = new T.WebGLRenderer({ antialias: false });
   private scene = new T.Scene();
@@ -103,11 +110,7 @@ export class GameRenderer {
     const { width, height } = material.map!.image as HTMLCanvasElement;
     sprite.center.set(0.5, 0);
     sprite.scale.set(width * scale, height * scale, 1);
-    sprite.position.set(
-      Math.round(x - (width * scale) / 2) + (width * scale) / 2,
-      Math.round(y),
-      z,
-    );
+    sprite.position.set(x, y, z);
     // Reflect UVs in a separate cached frame, keeping the billboard facing +Z.
     if (flip) {
       const reflected = key + "-left";
@@ -147,7 +150,7 @@ export class GameRenderer {
       height,
       1,
     );
-    sprite.position.x = Math.round(x * 2) / 2;
+    return sprite;
   }
   private approach(x: number, y: number, menu: boolean, d?: District) {
     const camera = this.camera;
@@ -159,15 +162,13 @@ export class GameRenderer {
     const height = Math.ceil(width / aspect);
     // Pan within the overscan. Never wrap a non-tileable building across the viewport.
     const pan = menu ? 0.5 : 0.5 - 0.45 * Math.cos(x * 0.0014);
-    const left = camera.position.x - Math.round((width - camera.right) * pan);
+    const left = camera.position.x - (width - camera.right) * pan;
     const base =
       camera.position.y +
       T.MathUtils.clamp(
-        Math.round(
-          camera.top * 0.84 -
-            height * 0.845 -
-            Math.max(0, y - 2.35 * unit) * 0.13,
-        ),
+        camera.top * 0.84 -
+          height * 0.845 -
+          Math.max(0, y - 2.35 * unit) * 0.13,
         camera.top - height,
         0,
       );
@@ -348,14 +349,50 @@ export class GameRenderer {
       if (b === l.goal)
         this.sprite("bell", () => icon("bell"), mid(b), b.y * unit, 3);
     }
-    const frame = Math.floor(tick / 6) % 4;
+    const time = Math.max(0, tick - 1 + alpha);
+    const frame = Math.floor(time / 5) % 4;
     for (const b of l.hazards) {
       if (!visible(b)) continue;
       if (detailed && b.type === "sign")
         this.actor("sign", mid(b), b.y * unit - 1, 3, 25);
       else this.sprite(b.type, () => icon(b.type), mid(b), b.y * unit, 3);
     }
+    let flight = 0;
     for (const b of e.enemies) {
+      if (b.launch && !this.feel.reduced) {
+        const age = Math.max(0, (time - b.launch.tick) / hz);
+        if (age < 0.65) {
+          const dir = b.launch.direction;
+          const fx = mid(b) + dir * age * unit * 16;
+          const fy = (b.y + age * (10 - 18 * age)) * unit + 16;
+          const bot = this.sprite(
+            `tumble-${flight++}-${detailed}`,
+            () => (detailed ? artFrame("mug") : mug(0)),
+            fx,
+            fy,
+            6,
+          );
+          bot.center.set(0.5, 0.5);
+          const h = 34 * (1 - age * 0.85);
+          bot.scale.set((h * bot.scale.x) / bot.scale.y, h, 1);
+          bot.material.rotation = -dir * age * 17;
+          if (age < 0.19) {
+            for (let i = 0; i < 7; i++) {
+              const angle = (i * Math.PI * 2) / 7;
+              const radius = 8 + age * 108;
+              const spark = this.sprite(
+                "spin-spark",
+                spinSpark,
+                mid(b) + Math.cos(angle) * radius,
+                b.y * unit + 11 + Math.sin(angle) * radius,
+                7,
+              );
+              spark.scale.multiplyScalar(1 - age * 5);
+            }
+          }
+        }
+        continue;
+      }
       if (!visible(b) || e.removed.has(b.id)) continue;
       const ex = lerp(b.previousX, b.x) + (b.w * unit) / 2;
       if (detailed)
@@ -377,7 +414,7 @@ export class GameRenderer {
           this.actor(
             "crest",
             mid(b),
-            b.y * unit + Math.sin(tick * 0.1 + b.x) * 1.5,
+            b.y * unit + Math.sin(time * 0.1 + b.x) * 1.5,
             4,
             26,
           );
@@ -387,7 +424,7 @@ export class GameRenderer {
           this.actor(
             b.kind,
             mid(b),
-            b.y * unit - 2 + Math.sin(tick * 0.1 + b.x) * 1.5,
+            b.y * unit - 2 + Math.sin(time * 0.1 + b.x) * 1.5,
             4,
             b.kind === "bean" ? 18 : 25,
           );
@@ -397,7 +434,7 @@ export class GameRenderer {
           b.kind,
           () => icon(b.kind),
           mid(b),
-          b.y * unit + Math.sin(tick * 0.1 + b.x) * 1.5,
+          b.y * unit + Math.sin(time * 0.1 + b.x) * 1.5,
           4,
         );
       }
@@ -416,21 +453,32 @@ export class GameRenderer {
       );
     }
     const pose = poseOf(p);
-    const phase = pose === "idle" ? Math.floor(tick / 32) % 4 : frame;
+    const spinTime = time - p.spinStart + 2.5;
+    const phase =
+      pose === "idle"
+        ? Math.floor(tick / 32) % 4
+        : pose === "spin"
+          ? Math.floor(spinTime / 5) % 4
+          : frame;
     const actorIndex = this.used;
     if (this.feel.reduced || !p.immunity || tick % 6 < 4) {
       if (detailed) {
         const cell = poseFrame(pose, phase);
         const h =
           pose === "stomp" ? 34 : pose === "idle" ? 48 + (phase % 2) : 51;
-        this.actor(
+        const hero = this.actor(
           cell,
           x,
           y,
           6,
           menu ? h * 2 : h,
-          p.facing < 0 !== (pose === "spin" && frame > 1),
+          p.facing < 0 !== (pose === "spin" && phase > 1),
         );
+        if (pose === "spin" && !this.feel.reduced) {
+          // Turn edge-on between front and back frames, keeping the soles anchored.
+          hero.scale.x *=
+            0.48 + 0.52 * Math.sin((Math.PI * (spinTime % 5)) / 5);
+        }
       } else
         this.sprite(
           pose + phase,
@@ -438,7 +486,7 @@ export class GameRenderer {
           x,
           y,
           6,
-          p.facing < 0 !== (pose === "spin" && frame > 1),
+          p.facing < 0 !== (pose === "spin" && phase > 1),
           menu ? 2 : 1,
         );
     }

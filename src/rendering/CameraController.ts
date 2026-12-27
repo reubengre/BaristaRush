@@ -19,14 +19,15 @@ export class CameraController extends OrthographicCamera {
     this.updateProjectionMatrix();
   }
   follow(x: number, y: number, menu: boolean, detailed: boolean) {
-    this.position.x = Math.round(x - this.right * (menu ? 0.73 : 0.34));
+    this.position.x = x - this.right * (menu ? 0.73 : 0.34);
     // Keep the cap clear of the HUD even at the apex of a rooftop bounce.
     const ground = Math.min(126, this.top * (detailed ? 0.16 : 0.29));
-    const headroom = 50 + (innerWidth * 0.12 * this.top) / innerHeight;
+    const headroom = 50 + this.right * 0.12;
     // Hold street level through a normal jump so the landing remains visible.
     const track = detailed && y > 0 ? Math.max(0, y - 2.35 * unit) : y;
-    this.position.y = Math.round(
-      Math.max(Math.max(-48, track) * 0.83 - ground, y + headroom - this.top),
+    this.position.y = Math.max(
+      Math.max(-48, track) * 0.83 - ground,
+      y + headroom - this.top,
     );
   }
 }

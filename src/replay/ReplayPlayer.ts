@@ -1,4 +1,4 @@
-import { LEGACY_VERSION } from "./ReplayTypes";
+import { LEGACY_VERSION, RULESET_VERSION } from "./ReplayTypes";
 import { World, Player } from "../simulation/World";
 import { StageRegistry, legacyStages } from "../campaign/StageRegistry";
 import { unpack, validReplay } from "./ReplayCodec";
@@ -16,6 +16,7 @@ export class ReplayPlayer {
         : StageRegistry
       ).get(replay.stageId)!,
       replay.activeKeystones,
+      replay.rulesetVersion === RULESET_VERSION,
     );
   }
   step() {

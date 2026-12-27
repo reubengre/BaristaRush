@@ -127,6 +127,9 @@ body:not(
   body:has(#rotate) main {
     padding-top: calc(68px + var(--safe-top));
   }
+  body[data-screen="OVERWORLD"] #rotate {
+    display: none;
+  }
   body[data-screen="PLAYING"] #rotate {
     top: 25%;
   }
