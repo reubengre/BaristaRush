@@ -1,6 +1,7 @@
 import {
   LEGACY_VERSION,
   RULESET_VERSION,
+  PRE_RUN_VERSION,
   PRE_DASH_VERSION,
   PRE_DROP_VERSION,
   PRE_ENTRANCE_VERSION,
@@ -20,13 +21,14 @@ export class ReplayPlayer {
     const stage = (
       version === LEGACY_VERSION ? legacyStages : StageRegistry
     ).get(replay.stageId)!;
+    const powers = version === RULESET_VERSION || version === PRE_RUN_VERSION;
     const districtEnemies =
-      version === RULESET_VERSION ||
+      powers ||
       version === PRE_DASH_VERSION ||
       version === PRE_ENTRANCE_VERSION;
     // Earlier races used steady mug patrols in every district.
     this.world = new World(
-      version === RULESET_VERSION
+      powers
         ? stage
         : version === PRE_DASH_VERSION
           ? ["loading-dock", "tide-market", "emerald-span"].includes(stage.id)
@@ -41,6 +43,7 @@ export class ReplayPlayer {
             },
       replay.activeKeystones,
       districtEnemies || version === PRE_DROP_VERSION,
+      powers,
       version === RULESET_VERSION,
     );
   }

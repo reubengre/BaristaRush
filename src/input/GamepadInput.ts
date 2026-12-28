@@ -33,7 +33,6 @@ export class GamepadInput {
       right: x > 0.25 || down(15),
       jump: down(0),
       spin: down(1, 3),
-      sprint: down(2, 5, 7),
       stomp: (pad?.axes[1] ?? 0) > 0.25 || down(13),
     };
     const next = new Set<string>();

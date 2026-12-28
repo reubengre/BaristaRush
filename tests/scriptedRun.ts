@@ -4,7 +4,6 @@ export function scriptedRun(exit = "standard") {
   const g = new Game();
   g.restart(morningRush);
   g.input.down("D", "right");
-  g.input.down("Shift", "sprint");
   const jumps = new Set([
     155, 322, 372, 440, 551, 658, 710, 763, 830, 1018, 1078, 1235, 1310, 1415,
     1531, 1581, 1650, 1752, 1802, 1873, 1925, 2047, 2105, 2177, 2357, 2501,

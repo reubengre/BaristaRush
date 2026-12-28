@@ -18,7 +18,7 @@ Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run dev`. Op
 | Action | Keys |
 | --- | --- |
 | Move | A / D or left / right arrows |
-| Sprint | Hold Shift while moving |
+| Run | Automatic with directional input |
 | Jump | Space, Z or W. Release early for a shorter jump |
 | Drop through a ledge | Hold S or ↓ and press Jump |
 | Spin Jump | X or C |
@@ -35,9 +35,9 @@ Focus loss pauses play. Resume deliberately and press movement keys again.
 
 Hold Down and press Jump on a rooftop or suspended counter to drop to the next surface. Use the same combination with the touch buttons or controller (down + A). Solid streets stay solid. Airborne Down still performs a Butt-Stomp.
 
-On touch devices use the on-screen arrows, Run, Jump, Spin and down buttons. Hold multiple buttons together. The menu checkbox enables the same layout on desktop. Pause from the upper center. Landscape is recommended.
+On touch devices use the on-screen arrows, Jump, Spin and down buttons. Hold multiple buttons together. The menu checkbox enables the same layout on desktop. Pause from the upper center. Landscape is recommended.
 
-Use the left stick or D-pad, A to jump, B/Y to spin, X/RB/RT to run and down to stomp. Start begins Morning Rush, pauses, resumes, retries or replays according to the current screen. Back resets the run. If the browser has not detected a controller yet, press a face button first.
+Use the left stick or D-pad, A to jump, B/Y to spin and down to stomp. Start begins Morning Rush, pauses, resumes, retries or replays according to the current screen. Back resets the run. If the browser has not detected a controller yet, press a face button first.
 
 ## Morning Rush
 
@@ -64,7 +64,7 @@ District names appear on first entry. Follow the bell exits through stages 1, 2,
 
 Open **Keystones** on the map. Combine any of the following before playing. Active choices also apply to the Morning Rush shortcut. Practice keeps its original rules.
 
-- **Triple Shot Rush** raises both speed caps by 20% and ground acceleration by 10%.
+- **Triple Shot Rush** raises run speed by 20% and ground acceleration by 10%.
 - **Heavy Roast** raises rising and normal falling gravity and stomp speed by 20%.
 - **No Safety Net** removes the checkpoint.
 - **Decaf Hazard** speeds up mug patrols by 25% and removes cream shields.
@@ -77,7 +77,7 @@ See [architecture](docs/architecture.md), [testing](docs/testing.md), [art direc
 
 The opening plays on first launch. Press Enter or Space, click or tap to finish a line, then advance. Escape or Skip ends a scene. The map’s **Replay story** toggle repeats scenes on launch for the current session. Launch 1-1 with replay on to revisit the opening.
 
-- **Siren** guards District 1. Jump the sweep and Spin Jump onto the overheated lid. Cream absorbs one hit. Double Espresso grants eight seconds of speed and immunity.
+- **Siren** guards District 1. Jump the sweep and land on the overheated lid with a jump, Spin Jump or Butt-Stomp. Cream absorbs one hit. Double Espresso grants eight seconds of speed and immunity.
 - **Express** guards District 2. Dash over the stalled boiler and dive onto its open hatch with Down. Cold Brew Dash also breaks cracked crates. Jump or bounce to recharge.
 - **Crate-Bot** guards District 3. Climb the cargo, then use a dock tarp and air dash when the crates break. Caramel Macchiato Bounce boosts awning and dive rebounds.
 - **The Final Vault** requires all three victories and a clear of 4-5. Gold pads grant six seconds of Golden Reserve Overdrive, including a shield, longer dash and higher bounce. Watch the mirror beats and the crash ring. Win to earn the Champion Crown and roll credits.
@@ -92,7 +92,7 @@ Online Top 5 and voluntary **Submit run** use a separately configured [Cloudflar
 
 Open **Settings** on the landing screen or while paused. Music and effects have independent volume controls. Master mute preserves both levels. The first key or tap starts Web Audio. Pausing lowers the music and hiding the tab suspends audio. The kiosk, districts, arenas and ending use original synthesized loops with no audio downloads.
 
-Reduced motion follows your device preference on first use and suppresses camera shake, impact animation and flashing. Screen shake can also be disabled separately. Touch controls support 25–100% opacity. Fullscreen depends on browser support. Preferences use a separate local key, `barista:settings`. Local ghosts retain their original movement rules through br-5.5. New runs use br-6.0.
+Reduced motion follows your device preference on first use and suppresses camera shake, impact animation and flashing. Screen shake can also be disabled separately. Touch controls support 25–100% opacity. Fullscreen depends on browser support. Preferences use a separate local key, `barista:settings`. Local ghosts retain their original movement rules through br-6.0. New runs use br-6.1.
 
 ### Install and update
 

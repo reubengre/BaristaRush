@@ -90,12 +90,15 @@ it("dies in the gap and resets every transient field", () => {
 it("can clear the real course once and replay", () => {
   const g = start();
   g.input.down("D", "right");
-  ticks(g, 110);
+  ticks(g, 67);
   for (let i = 0; i < 3; i++) {
     g.input.down("Z", "jump");
-    ticks(g, 65);
+    ticks(g, i === 2 ? 85 : 65);
     g.input.up("Z");
-    expect(g.world.player.grounded).toBe(true);
+    expect(
+      g.world.player.grounded,
+      JSON.stringify(g.world.player.position),
+    ).toBe(true);
   }
   ticks(g, 140);
   expect(g.state).toBe("LEVEL_COMPLETE");
@@ -178,6 +181,6 @@ it.each([120, 144])(
     }
     expect(game.world.tick).toBe(60);
     for (let i = 1; i < positions.length; i++)
-      expect(positions[i] - positions[i - 1]).toBeCloseTo((5 * unit) / rate);
+      expect(positions[i] - positions[i - 1]).toBeCloseTo((8 * unit) / rate);
   },
 );

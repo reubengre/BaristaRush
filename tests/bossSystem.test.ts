@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
-import { arenas } from "../src/campaign/CampaignGraph";
+import { SaveManager } from "../src/storage/SaveManager";
+import { CampaignGraph, stateOf, arenas } from "../src/campaign/CampaignGraph";
 import { World, Player } from "../src/simulation/World";
 import { Boss } from "../src/entities/Boss";
 import { stepBoss } from "../src/systems/BossSystem";
@@ -10,6 +11,7 @@ for (const level of Object.values(arenas)) {
     const w = new World(level),
       b = w.boss!,
       p = w.player;
+    const health = [b.hp];
     const phases = new Set<number>();
     const id = spec.id;
     for (let tick = 0; tick < 5000; tick++) {
@@ -23,8 +25,17 @@ for (const level of Object.values(arenas)) {
         spin = false,
         stomp = false;
       if (id === "siren") {
-        spin = open && p.grounded && x > 7.35;
-        jump = att && b.attack === "sweep" && b.ticks === 9;
+        const leap = open && p.grounded && x > 7.35;
+        spin = leap && b.hp === 2;
+        stomp =
+          open &&
+          b.hp === 1 &&
+          y > 1.65 &&
+          Math.abs(x - target) < 0.7 &&
+          p.movement !== "ButtStomp";
+        jump =
+          (leap && b.hp !== 2) ||
+          (att && b.attack === "sweep" && b.ticks === 9);
       } else if (id === "express") {
         jump =
           (att && (b.ticks === 67 || (b.attack === "jets" && b.ticks === 7))) ||
@@ -60,9 +71,32 @@ for (const level of Object.values(arenas)) {
         stomp,
         sprint: true,
       });
-      if (result) break;
+      if (health.at(-1) !== b.hp) health.push(b.hp);
+      if (result) {
+        expect(result).toBe("LEVEL_COMPLETE");
+        break;
+      }
     }
     expect(b.hp, JSON.stringify({ tick: w.tick, b, p })).toBe(0);
+    expect(b.defeated).toBe(true);
+    if (id === "siren") {
+      expect(health).toEqual([3, 2, 1, 0]);
+      let raw = "";
+      const store = () => ({
+        getItem: () => raw,
+        setItem: (_: string, value: string) => {
+          raw = value;
+        },
+      });
+      const save = new SaveManager(store);
+      save.data.records["espresso-square"].standardCleared = true;
+      const d2 = CampaignGraph[5];
+      expect(stateOf(d2, save.data.records, [])).toBe("locked");
+      save.defeat(id);
+      const { records, defeatedBosses } = new SaveManager(store).data;
+      expect(defeatedBosses).toEqual(["siren"]);
+      expect(stateOf(d2, records, defeatedBosses)).toBe("available");
+    }
     expect(phases.size).toBe(id === "joel" ? 3 : 2);
   });
 }
@@ -122,7 +156,7 @@ it("needs the correct move on an open hatch, never on a guarded one", () => {
     expect(b.hp).toBe(hp);
     b.mode = "open";
     if (id === "siren") b.body.h = 1.56;
-    if (id !== "joel") {
+    if (id !== "joel" && id !== "siren") {
       land(false);
       expect(b.hp).toBe(hp);
     }
@@ -190,3 +224,38 @@ it.each(Object.values(arenas))(
     expect(world.player.tier).toBe(3);
   },
 );
+
+it.each(["Falling", "SpinJump", "ButtStomp"] as const)(
+  "Siren gives descending %s contact priority over her side",
+  (movement) => {
+    const b = new Boss(arenas.siren.boss!);
+    const p = new Player({ x: 7, y: 10 });
+    while (b.mode !== "open") stepBoss(b, p);
+    const top = b.body.y + b.body.h;
+    p.previous = { x: 9.74, y: top + 0.02 };
+    p.position = { x: 9.6, y: top - 0.2 };
+    p.movement = movement;
+    p.velocity.y = -13;
+    stepBoss(b, p);
+    expect(b.hp).toBe(2);
+    expect(p.velocity.y).toBeGreaterThan(0);
+    expect(p.movement).not.toBe("Dead");
+  },
+);
+it("keeps the open side dangerous and counts down all 52 stunned ticks", () => {
+  const b = new Boss(arenas.siren.boss!),
+    p = new Player({ x: 7, y: 9 });
+  while (b.mode !== "open") stepBoss(b, p);
+  expect(stepBoss(b, new Player({ x: 10, y: 0 }))).toBe("DEAD");
+  p.previous = { x: 11, y: 1.6 };
+  p.position = { x: 11, y: 1.5 };
+  p.velocity.y = -6;
+  stepBoss(b, p);
+  for (let left = 52; left > 0; left--) {
+    expect(b.invulnerableTicks).toBe(left);
+    stepBoss(b, new Player({ x: 7, y: 0 }));
+    expect(b.hp).toBe(2);
+  }
+  expect(b.mode).toBe("warning");
+  expect(b.invulnerableTicks).toBe(0);
+});

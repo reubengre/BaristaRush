@@ -133,7 +133,7 @@ export class GameUI {
       const hint =
         b.mode === "open"
           ? b.spec.id === "siren"
-            ? "SPIN ▼"
+            ? "LAND ▼"
             : b.spec.id === "express"
               ? "DASH + DOWN"
               : b.spec.id === "crate" && b.phase === 2

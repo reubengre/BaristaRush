@@ -21,6 +21,7 @@ export interface BossSpec {
   name: string;
   hp: number;
   pattern: readonly Attack[];
+  lid?: { height: number; depth: number; openTicks: number };
 }
 const flood = ["flood", "geysers", "siren sweep"] as const;
 const rhythm = ["mirror", "mirror", "mirror", "mirror", "crash"] as const;
@@ -46,6 +47,12 @@ export class Boss {
       w: 2,
       h: { siren: 3.4, express: 1.5, crate: 3.7, joel: 3 }[spec.id],
     };
+  }
+  get defeated() {
+    return this.hp === 0;
+  }
+  get invulnerableTicks() {
+    return this.mode === "stunned" ? Math.max(0, 52 - this.ticks) : 0;
   }
   get pattern() {
     return this.spec.id !== "joel" || this.phase === 1

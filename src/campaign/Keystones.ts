@@ -3,8 +3,7 @@ export const keystones = [
   {
     id: "triple",
     name: "Triple Shot Rush",
-    description:
-      "Walk and sprint 20% faster with 10% more ground acceleration.",
+    description: "Run 20% faster with 10% more ground acceleration.",
   },
   {
     id: "heavy",
@@ -35,8 +34,8 @@ export function rulesFor(selected: readonly Keystone[] = []) {
     isRanked: !activeKeystones.length,
     physics: Object.freeze({
       ...physics,
-      walk: physics.walk * (fast ? 1.2 : 1),
-      sprint: physics.sprint * (fast ? 1.2 : 1),
+      legacyWalk: physics.legacyWalk * (fast ? 1.2 : 1),
+      run: physics.run * (fast ? 1.2 : 1),
       groundAccel: physics.groundAccel * (fast ? 1.1 : 1),
       rise: physics.rise * (heavy ? 1.2 : 1),
       fall: physics.fall * (heavy ? 1.2 : 1),

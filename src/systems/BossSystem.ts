@@ -81,7 +81,7 @@ function next(b: Boss) {
 function vulnerable(b: Boss, p: Player) {
   switch (b.spec.id) {
     case "siren":
-      return p.movement === "SpinJump";
+      return true; // All descending landings count on the exposed lid.
     case "express":
       return p.dashed && p.movement === "ButtStomp";
     case "crate":
@@ -91,7 +91,7 @@ function vulnerable(b: Boss, p: Player) {
   }
 }
 export function stepBoss(b: Boss, p: Player) {
-  if (!b.hp) return;
+  if (b.defeated) return;
   b.ticks++;
   b.hazards = [];
   if (b.spec.id === "siren" && b.mode === "warning") b.body.h = 3.4;
@@ -111,24 +111,36 @@ export function stepBoss(b: Boss, p: Player) {
         else {
           b.mode = "open";
           b.ticks = 0;
-          if (b.spec.id === "siren") b.body.h = 1.56;
+          if (b.spec.lid) b.body.h = b.spec.lid.height;
         }
       }
       break;
     case "open":
     case "stunned":
-      if (b.ticks >= (b.mode === "open" ? 210 : 52)) next(b);
+      if (
+        b.mode === "open"
+          ? b.ticks >= (b.spec.lid?.openTicks ?? 210)
+          : !b.invulnerableTicks
+      )
+        next(b);
       break;
   }
   if (b.mode === "stunned") return;
   const box = b.body,
     top = box.y + box.h;
+  // Y increases upward. Test feet at the crossing, before the swept side check.
+  const lid = b.mode === "open" ? b.spec.lid : undefined;
+  const fall = p.previous.y - p.position.y;
+  const t = fall > 0 ? Math.max(0, (p.previous.y - top) / fall) : 0;
+  const feet = lid
+    ? { x: p.previous.x + t * (p.position.x - p.previous.x), y: top }
+    : p.position;
   if (
     b.mode === "open" &&
-    p.previous.y >= top &&
-    p.position.y <= top &&
     p.velocity.y < 0 &&
-    above(p.position, box)
+    p.previous.y >= top - (lid?.depth ?? 0) &&
+    p.position.y <= top &&
+    above(feet, box)
   ) {
     const hit = vulnerable(b, p);
     bounce(p, top, 12);
@@ -153,7 +165,8 @@ export function stepBoss(b: Boss, p: Player) {
     if (!b.hp) return "LEVEL_COMPLETE";
     return;
   }
-  for (const h of [box, ...b.hazards])
+  const body = lid ? { ...box, h: box.h - lid.depth } : box;
+  for (const h of [body, ...b.hazards])
     if (crosses(p.previous, p.position, h)) damage(p);
   if (p.movement === "Dead") return "DEAD";
 }

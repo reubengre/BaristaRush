@@ -16,7 +16,9 @@
   padding: clamp(8px, 2.4vmin, 26px);
 }
 .atlas {
-  width: min(1180px, 100%);
+  width: 100%;
+  max-width: 100vw;
+  grid-template-columns: minmax(0, 1fr);
   margin: auto;
   display: grid;
   gap: clamp(9px, 2vh, 20px);
@@ -93,6 +95,7 @@
 /* Each quadrant of maps.png is 768 by 512. Keep the SVG in that same frame. */
 .routes {
   min-height: 0;
+  min-width: 0;
   aspect-ratio: 3/2;
   width: 100%;
   align-self: center;
@@ -116,7 +119,7 @@
   --enamel: #097657;
   position: absolute;
   transform: translate(-50%, -50%);
-  width: clamp(52px, 5.7vw, 80px);
+  width: clamp(min(44px, 16%), 13%, 6.25rem);
   aspect-ratio: 80/84;
   padding: 0;
   background: none;
@@ -146,11 +149,11 @@
   content: "";
   position: absolute;
   left: 50%;
-  top: -12px;
+  top: -8%;
   transform: translateX(-50%);
   background: #fff19c;
-  width: 23px;
-  height: 14px;
+  width: 29%;
+  height: 17%;
   clip-path: polygon(0 0, 100% 0, 100% 35%, 50% 100%, 0 35%);
 }
 .routes .node:hover svg {
@@ -259,7 +262,7 @@
 }
 @media (max-width: 760px) {
   .map-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .stage-art {
@@ -280,9 +283,7 @@
   .district-tabs span {
     display: none;
   }
-  .routes .node {
-    width: 44px;
-  }
+
   .stage-info dl {
     gap: 4px;
     margin: 6px 0;
@@ -299,7 +300,7 @@
 
 @media (min-width: 761px) {
   .atlas {
-    width: min(1180px, calc(100dvh * 1.5 + 30px));
+    max-width: min(100%, 160dvh);
     gap: 10px;
   }
   .map-grid {
@@ -317,7 +318,7 @@
     padding: 7px;
   }
   .routes {
-    max-width: max(400px, calc(150dvh - 406px));
+    max-width: min(100%, 96dvh);
     justify-self: center;
   }
   .stage-info {
@@ -341,7 +342,7 @@
 }
 @media (min-width: 640px) and (max-height: 510px) and (orientation: landscape) {
   .atlas {
-    width: 100%;
+    max-width: 100%;
     gap: 6px;
   }
   .atlas header,
@@ -377,12 +378,10 @@
     align-items: center;
   }
   .routes {
-    width: min(100%, calc(150dvh - 275px));
+    max-width: min(100%, 79dvh);
     justify-self: center;
   }
-  .routes .node {
-    width: 44px;
-  }
+
   .stage-art {
     display: none;
   }
@@ -455,5 +454,77 @@
   }
   .stage-info .leaderboard {
     margin-top: 2px;
+  }
+}
+
+.atlas
+  :is(header, footer, .gate, .district-tabs, .map-grid, .postcard, .stage-info)
+  > * {
+  min-width: 0;
+}
+.atlas button {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 639px) {
+  .atlas {
+    gap: 8px;
+  }
+  .atlas header,
+  .atlas footer {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .atlas .gate {
+    padding: 6px;
+    font-size: 11px;
+  }
+  .stage-info {
+    padding: 9px;
+  }
+  .stage-info h2 {
+    display: inline;
+    font-size: 18px;
+  }
+  .stage-info .rank {
+    display: inline;
+    margin-left: 6px;
+  }
+  .stage-info dl {
+    padding-block: 4px;
+    gap: 2px;
+  }
+  .stage-info button {
+    padding: 6px;
+  }
+  .stage-info .leaderboard {
+    padding: 6px;
+    margin-top: 6px;
+    line-height: 1.25;
+  }
+  .stage-info .leaderboard h3,
+  .stage-info .leaderboard .ranks {
+    display: inline;
+    margin-right: 4px;
+  }
+  .stage-info .leaderboard label {
+    display: block;
+  }
+  .stage-info .leaderboard select {
+    margin: 2px;
+    padding: 3px;
+  }
+  .district-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .atlas .gate {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .atlas .gate strong {
+    grid-column: span 2;
+    text-align: center;
+  }
+  .stage-info dd {
+    overflow-wrap: anywhere;
   }
 }

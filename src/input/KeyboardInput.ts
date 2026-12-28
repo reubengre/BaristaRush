@@ -10,8 +10,6 @@ const bindings: Record<string, Action> = {
   KeyW: "jump",
   KeyX: "spin",
   KeyC: "spin",
-  ShiftLeft: "sprint",
-  ShiftRight: "sprint",
   KeyS: "stomp",
   ArrowDown: "stomp",
 };

@@ -77,7 +77,7 @@ const emblems = {
     '<path d="M0-14L4-5L15-4L7 3L9 14L0 8L-9 14L-7 3L-15-4L-4-5Z"/>',
 };
 export function cap(status: NodeState, number: string) {
-  return `<svg aria-hidden="true" viewBox="0 0 80 84" stroke="#241b18" stroke-width="3" stroke-linejoin="round">
+  return `<svg aria-hidden="true" viewBox="0 0 80 84" preserveAspectRatio="xMidYMid meet" stroke="#241b18" stroke-width="3" stroke-linejoin="round">
  <ellipse cx="40" cy="71" rx="37" ry="10" fill="#160e0b88" stroke="none"/>
  <rect x="5" y="24" width="70" height="50" rx="21" fill="#784427"/>
  <rect x="5" y="20" width="70" height="48" rx="21" fill="#da8d3b"/>
@@ -87,5 +87,5 @@ export function cap(status: NodeState, number: string) {
  <g transform="translate(40 31)" stroke-width="2" fill="#fff0ba">${emblems[status]}</g>
  <path d="M5 47H75V67L69 72H11L5 67Z" fill="#332022"/>
  <path d="M8 50H72M11 69H69" stroke="#ffcb69" stroke-width="2"/>
- <text x="40" y="66" text-anchor="middle" stroke="none" fill="#fff4ce" font-size="20" font-family="monospace" font-weight="900">${number}</text></svg>`;
+ <text x="40" y="66" text-anchor="middle" stroke="none" fill="#fff4ce" font-size="21" font-family="monospace" font-weight="900">${number}</text></svg>`;
 }

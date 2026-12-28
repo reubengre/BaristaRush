@@ -205,7 +205,7 @@ export class OverworldUI {
  ${gate(this.save)}<div class="district-tabs">${districts.map((d) => `<button aria-pressed="${d === district}" data-select="${graph[(d.id - 1) * 5].id}">${this.save.districtName(d.id)}</button>`).join("")}</div>
  <div class="map-grid">
  <div class="routes" style="background-position:${position(n.districtId)}">
- <svg class="roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${nodes.map((s) => this.route(s)).join("")}</svg>
+ <svg class="roads" viewBox="0 0 150 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g transform="scale(1.5 1)">${nodes.map((s) => this.route(s)).join("")}</g></svg>
  ${nodes
    .map((s) => {
      const status = stateOf(s, records, this.save.data.defeatedBosses);

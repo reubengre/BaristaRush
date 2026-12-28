@@ -7,6 +7,8 @@ export type Sprite = (
   x: number,
   y: number,
   z: number,
+  flip?: boolean,
+  scale?: number,
 ) => void;
 const rust = "#9e4825",
   brass = "#de8533",
@@ -19,7 +21,7 @@ function rivet(p: Pixels, x: number, y: number, r = 3) {
   p.oval(x, y, r - 1, r - 1, brass);
   p.box(x - 1, y - 1, 2, 1, ivory);
 }
-function king(phase: number, f: number) {
+function twinTails(phase: number, f: number) {
   const p = new Pixels(134, 78),
     glow = [jade, teal, gold][phase - 1];
   for (const s of [-1, 1]) {
@@ -43,119 +45,51 @@ function king(phase: number, f: number) {
         }
       if (phase === 2 && i % 12 === 3) p.oval(x, y - r - 4 - f, 2, 3, mint);
     }
-    for (let i = 0; i < 6; i++) {
-      const x = 67 + s * (12 + i * 2);
-      for (let j = 0; j < 36; j++)
-        p.box(
-          x + 3 * Math.sin(j / 7 + f * 0.6),
-          16 + j,
-          4,
-          2,
-          i % 2 ? "#092c30" : pine,
-        );
-    }
-    p.oval(67 + s * 20, 44, 10, 10, ink);
-    p.oval(67 + s * 20, 44, 9, 9, brass);
-    p.oval(67 + s * 20, 42, 7, 6, gold);
-    p.oval(67 + s * 20, 42, 4, 4, pine);
-    p.frame(63 + s * 23, 51, 9, 12, gold);
   }
-  for (let j = 0; j < 28; j++) {
-    const w = 19 - Math.floor(j / 3);
-    p.box(67 - w, 40 + j, 2 * w, 1, ink);
-    p.box(68 - w, 40 + j, 2 * w - 2, 1, pine);
-    for (const s of [-1, 1])
-      p.box(65 + s * Math.abs(15 - j), 40 + j, 4, 1, j % 4 ? gold : brass);
-  }
-  p.oval(67, 55, 6, 6, ink);
-  p.oval(67, 55, 5, 5, gold);
-  p.oval(67, 55, 3, 4, glow);
-  p.frame(55, 18, 25, 23, "#c6794f");
-  p.box(60, 23, 18, 15, "#f3b77c");
-  for (const x of [58, 69]) {
-    p.box(x, 27, 7, 5, ink);
-    p.box(x + 1, 29, 5, 2, glow);
-  }
-  p.box(64, 36, 6, 1, ink);
-  for (let i = -2; i <= 2; i++) {
-    const h = 19 - 4 * Math.abs(i);
-    for (let y = 0; y < h; y++) {
-      const w = Math.floor((y * 3) / h);
-      p.box(67 + i * 7 - w, 21 - h + y, w * 2 + 1, 1, gold);
-      p.box(67 + i * 7 - w, 21 - h + y, 1, 1, ivory);
-    }
-    rivet(p, 67 + i * 7, 21 - h, 2);
-  }
-  p.frame(50, 17, 35, 7, gold);
-  p.box(53, 19, 28, 2, brass);
-  p.oval(67, 20, 3, 3, jade);
-  return p;
+  return p.outline();
 }
-function machine(b: Boss, f: number) {
+
+// Match the player atlas pipeline. Trim transparent gutters and sample two
+// texels per world pixel, with a single dark silhouette around the cel.
+const bounds = {
+  siren: [27, 10, 571, 560],
+  express: [639, 70, 590, 480],
+  crate: [24, 618, 586, 619],
+  joel: [650, 594, 560, 649],
+} as const;
+function machine(b: Boss, sheet: HTMLImageElement, hidden: boolean) {
   const id = b.spec.id;
-  if (id === "joel") return king(b.phase, f).outline();
-  const h = Math.round(b.body.h * unit);
-  const p = new Pixels(88, h + 5);
-  if (id === "crate") {
-    for (const x of [25, 54]) {
-      p.frame(x, 20, 10, h - 16, iron);
-      for (let i = 24; i < h; i += 9) p.frame(x - 2, i, 14, 5, brass);
-      p.frame(x - 5, h - 5, 20, 10, rust);
+  const [sx, sy, sw, sh] = bounds[id];
+  const h = Math.round(b.body.h * unit * 2);
+  const w = Math.max(2 * unit * b.body.w, Math.round((h * sw) / sh));
+  const p = new Pixels(w + 2, h + 2);
+  p.ctx.drawImage(sheet, sx, sy, sw, sh, 1, 1, w, h);
+  const data = p.ctx.getImageData(0, 0, p.w, p.h);
+  const rgba = data.data;
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (rgba[i + 3] < 128) {
+      rgba[i + 3] = 0;
+      continue;
     }
-    p.frame(5, 6, 78, 9, gold);
-    for (let i = 8; i < 80; i += 9)
-      for (let j = 0; j < 6; j++) p.box(i + j, 7 + j, 3, 1, ink);
-    p.frame(25, 5, 38, 32, brass);
-    p.frame(28, 9, 32, 20, iron);
-    p.frame(30, 11, 28, 16, "#234656");
-    p.frame(31, 36, 26, 11, rust);
-    for (let i = 0; i < 4; i++) p.box(34 + 6 * i, 38, 3, 6, ink);
-  } else if (id === "express") {
-    p.frame(16, 27, 56, 14, ink);
-    for (let x = 23; x <= 65; x += 10) {
-      p.oval(x, 33, 6, 6, iron);
-      rivet(p, x, 33, 4);
-      p.box(x - 2 + f, 30, 2, 2, ivory);
+    rgba[i + 3] = 255;
+    if (hidden) {
+      rgba[i] = 11;
+      rgba[i + 1] = 32;
+      rgba[i + 2] = 38;
+      continue;
     }
-    p.frame(14, 23, 61, 7, rust);
-    p.box(15, 24, 59, 2, gold);
-    p.frame(20, 7, 48, 19, iron);
-    p.frame(62, 1, 10, 25, rust);
-    p.frame(59, 1, 16, 6, brass);
-    p.frame(15, 1, 10, 25, rust);
-    p.frame(12, 1, 16, 6, brass);
-    for (const x of [26, 57, 64]) p.frame(x, 7, 5, 19, brass);
-    p.frame(31, 11, 25, 13, ink);
-  } else {
-    if (h > 50) {
-      p.frame(23, 33, 42, h - 30, pine);
-      for (let j = 40; j < h; j += 9) {
-        p.frame(22, j, 44, 5, brass);
-        p.box(25, j + 1, 38, 1, gold);
-      }
-      for (const x of [21, 52]) p.frame(x, h - 5, 16, 10, iron);
-      rivet(p, 44, 55, 10);
+    // Warm the second-phase machines' brass and tip the crown into gold.
+    if (
+      b.phase > 1 &&
+      rgba[i] > rgba[i + 1] * 1.25 &&
+      rgba[i + 1] > rgba[i + 2]
+    ) {
+      rgba[i] += 24;
+      rgba[i + 1] += b.phase === 3 ? 37 : -14;
     }
-    p.frame(25, 6, 38, 34, pine);
-    for (const x of [24, 49]) {
-      p.frame(x, 35, 15, 13, brass);
-      p.frame(x - 3, 42, 20, 7, pine);
-      p.frame(x - 9, 16, 33, 12, brass);
-      for (let i = 0; i < 6; i++)
-        p.frame(x - 9 + i * 5, 13, 6, 10, i % 2 ? jade : ivory);
-    }
-    p.frame(27, 9, 34, 29, pine);
-    p.frame(30, 13, 28, 12, ink);
-    p.frame(2, 28 + f, 27, 6, iron);
-    p.frame(2, 24 + f, 15, 9, brass);
-    rivet(p, 44, 31, 6);
-    rivet(p, 66, 31, 7);
+    for (let c = i; c < i + 3; c++) rgba[c] = rgba[c] & 248;
   }
-  for (const x of [34, 47]) {
-    p.box(x, 16, 7, 5, ivory);
-    p.box(x + 2, 16, 3, 4, red);
-  }
-  p.frame(30, b.mode === "open" ? 0 : 5, 28, 6, gold);
+  p.ctx.putImageData(data, 0, 0);
   return p.outline();
 }
 function shot(kind: Attack, w: number, h: number, phase: number) {
@@ -227,22 +161,34 @@ export function drawBoss(
     y = b.body.y * unit,
     top = y + b.body.h * unit;
   const hidden = b.spec.id === "joel" && !revealed;
-  sprite(
-    "boss-" + b.spec.id + b.phase + b.mode + f + hidden,
-    () => {
-      const a = machine(b, f);
-      if (hidden) {
-        a.ctx.globalCompositeOperation = "source-atop";
-        a.box(0, 0, a.w, a.h, "#0b2026");
-        a.box(59, 29, 6, 2, mint);
-        a.box(70, 29, 6, 2, mint);
-      }
-      return a;
-    },
-    x,
-    y,
-    4,
-  );
+  if (b.spec.id === "joel")
+    sprite(
+      "tails-" + b.phase + f + hidden,
+      () => {
+        const tails = twinTails(b.phase, f);
+        if (hidden) {
+          tails.ctx.globalCompositeOperation = "source-atop";
+          tails.box(0, 0, tails.w, tails.h, "#0b2026");
+        }
+        return tails;
+      },
+      x,
+      y,
+      3,
+    );
+  const sheet = document.querySelector<HTMLImageElement>("#boss-sprites")!;
+  if (sheet.complete && sheet.naturalWidth) {
+    const flip = b.spec.id === "express" && b.direction > 0;
+    sprite(
+      "boss-" + b.spec.id + "-" + b.phase + "-" + b.body.h + hidden,
+      () => machine(b, sheet, hidden),
+      x - (b.spec.id === "crate" ? 5 : 0),
+      y,
+      4,
+      flip,
+      0.5,
+    );
+  }
   if (hidden) return;
   if (
     (b.spec.id === "siren" || b.spec.id === "express") &&
@@ -377,7 +323,11 @@ export function drawBoss(
         return a;
       },
       m * unit,
-      b.attack === "siren sweep" ? 40 : 3,
+      Math.abs(m * unit - x) < unit
+        ? top + 9
+        : b.attack === "siren sweep"
+          ? 40
+          : 3,
       5,
     );
 }

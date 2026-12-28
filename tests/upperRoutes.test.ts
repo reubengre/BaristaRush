@@ -4,7 +4,7 @@ import { World, Player } from "../src/simulation/World";
 import type { Stage } from "../src/levels/course";
 import { unpack } from "../src/replay/ReplayCodec";
 
-// Isolate each approach. Start at rest and use only walking and held jumps.
+// Isolate each approach. Start at rest and use held jumps, releasing the direction to brake for short landings.
 function climb(
   level: Stage,
   x: number,
@@ -18,7 +18,12 @@ function climb(
   const landings = [];
   for (let i = 0; i < 210; i++) {
     const p = w.player;
-    w.step({ ...unpack(1), move, jump: p.grounded, held: true });
+    w.step({
+      ...unpack(1),
+      move: Math.abs(p.velocity.x) >= 5 ? 0 : move,
+      jump: p.grounded,
+      held: true,
+    });
     if (p.grounded) {
       landings.push([p.position.x.toFixed(1), p.position.y]);
       if (
@@ -55,7 +60,7 @@ for (const { level } of stages.slice(1)) {
   });
 }
 it("Morning Rush loft return", () => climb(stages[0].level, 193, 3.6, 8, -1));
-it("connects neighboring skywalks with a walking jump", () => {
+it("connects neighboring skywalks with a controlled jump", () => {
   for (const { level } of stages.slice(1)) {
     const high = level.roofs
       .filter((r) => r.y + r.h >= 3.5)

@@ -1,7 +1,7 @@
 import { scriptedRun } from "./scriptedRun";
 import { it, expect } from "vitest";
 
-// Keyboard timings for a continuous sprint, without teleportation or fixture edits.
+// Keyboard timings for continuous movement without a run key, without teleportation or fixture edits.
 it.each(["standard", "secret"])("clears %s from spawn exactly once", (exit) => {
   const g = scriptedRun(exit);
   expect(g.state).toBe("LEVEL_COMPLETE");

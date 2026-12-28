@@ -197,3 +197,17 @@ it("keeps pre-dash ghosts on the old movement and entrance rules", () => {
   expect(ghost.world.player.dash).toBe(0);
   expect(ghost.world.level.secretExit).toBeUndefined();
 });
+it("plays a br-6.0 walk at its recorded speed and auto-runs new movement", () => {
+  for (const rulesetVersion of ["br-6.0", "br-6.1"] as const) {
+    const ghost = new ReplayPlayer({
+      stageId: "morning-rush-01",
+      rulesetVersion,
+      activeKeystones: [],
+      runs: [[16, 2]],
+    });
+    for (let i = 0; i < 16; i++) ghost.step();
+    expect(ghost.world.player.velocity.x).toBe(
+      rulesetVersion === "br-6.0" ? 5 : 8,
+    );
+  }
+});

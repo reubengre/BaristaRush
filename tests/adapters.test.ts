@@ -57,13 +57,13 @@ it("maps gamepad deadzone, held buttons, disconnect, pause and restart", () => {
   poll(0.24, 9);
   expect(g.state).toBe("PLAYING");
   expect(g.input.sample().move).toBe(0);
-  poll(-0.26, 0, 7);
+  poll(-0.26, 0);
   expect(g.input.sample()).toMatchObject({
     move: -1,
     sprint: true,
     jump: true,
   });
-  poll(-0.26, 0, 7);
+  poll(-0.26, 0);
   expect(g.input.sample().jump).toBe(false);
   poll(0, 15, 1, 13);
   expect(g.input.sample()).toMatchObject({ move: 1, spin: true, stomp: true });
@@ -98,4 +98,14 @@ it("opens the map via Back and consumes gamepad navigation edges once", () => {
   }
   expect(game.state).toBe("OVERWORLD");
   expect(actions).toEqual(["next", "launch", "menu"]);
+});
+it("runs at full speed with a single touch pointer", () => {
+  const game = new Game();
+  game.restart();
+  const touch = new TouchInput(game.input);
+  touch.press(1, "right");
+  for (let n = 0; n < 16; n++) game.frame(1000 / 60);
+  expect(game.world.player.velocity.x).toBe(8);
+  touch.release(1);
+  expect(game.input.sample().move).toBe(0);
 });

@@ -1,4 +1,4 @@
-export type Action = "left" | "right" | "jump" | "spin" | "sprint" | "stomp";
+export type Action = "left" | "right" | "jump" | "spin" | "stomp";
 export interface InputFrame {
   move: number;
   jump: boolean;
@@ -36,7 +36,7 @@ export class InputManager {
       jump: this.edges.has("jump"),
       held: this.held("jump"),
       spin: this.edges.has("spin"),
-      sprint: this.held("sprint"),
+      sprint: true, // Preserve the run bit in recorded inputs.
       stomp: this.edges.has("stomp"),
       drop:
         this.edges.has("jump") &&

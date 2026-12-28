@@ -4,21 +4,13 @@ export function touchOverlay(game: Game, signal: AbortSignal) {
   const adapter = new TouchInput(game.input);
   const panel = document.querySelector("nav")!;
   const toggle = document.querySelector<HTMLInputElement>("#touch")!;
-  for (const action of [
-    "sprint",
-    "spin",
-    "jump",
-    "left",
-    "stomp",
-    "right",
-  ] as const) {
+  for (const action of ["spin", "jump", "left", "stomp", "right"] as const) {
     const b = document.createElement("button");
     b.textContent = {
       left: "◀",
       right: "▶",
       jump: "Jump",
       spin: "Spin",
-      sprint: "Run",
       stomp: "↓",
     }[action];
     b.setAttribute("aria-label", action);

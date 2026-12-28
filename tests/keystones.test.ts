@@ -13,8 +13,7 @@ it("applies independent immutable physics copies and deterministic stacking", ()
   expect(rules).toEqual(rulesFor(all.reverse()));
   expect(rules.physics).not.toBe(physics);
   expect(rules.physics).toMatchObject({
-    sprint: 9.6,
-    walk: 6,
+    run: 9.6,
     rise: 24 * 1.2,
     fall: 36 * 1.2,
     stomp: 28 * 1.2,
@@ -23,7 +22,7 @@ it("applies independent immutable physics copies and deterministic stacking", ()
   expect(physics).toEqual(before);
   expect(rulesFor().isRanked).toBe(true);
   const fast = new World(l, ["triple"]);
-  for (let i = 0; i < 20; i++) fast.step({ ...idle, move: 1, sprint: true });
+  for (let i = 0; i < 20; i++) fast.step({ ...idle, move: 1 });
   expect(fast.player.velocity.x).toBeCloseTo(9.6);
   const heavy = new World(l, ["heavy"]);
   heavy.step({ ...idle, jump: true, held: true });

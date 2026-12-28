@@ -46,7 +46,7 @@ function launch(p: Player) {
   p.cut = false;
   p.coyote = p.buffer = 0;
 }
-function move(p: Player, i: InputFrame, entities: Entities) {
+function move(p: Player, i: InputFrame, entities: Entities, autoRun: boolean) {
   const c = entities.rules.physics;
   const v = p.velocity;
   p.previous = { ...p.position };
@@ -118,7 +118,9 @@ function move(p: Player, i: InputFrame, entities: Entities) {
   } else {
     if (i.move) p.facing = i.move > 0 ? 1 : -1;
     const target =
-      i.move * (i.sprint ? c.sprint : c.walk) * (p.espresso ? c.boost : 1);
+      i.move *
+      (autoRun || i.sprint ? c.run : c.legacyWalk) *
+      (p.espresso ? c.boost : 1);
     const change =
       (p.grounded ? (i.move ? c.groundAccel : c.brake) : c.airAccel) * dt;
     v.x += Math.max(-change, Math.min(change, target - v.x));
@@ -194,6 +196,7 @@ export class World {
     selected: readonly Keystone[] = [],
     spinAttack = true,
     powers = true,
+    private readonly autoRun = true,
   ) {
     this.rules = rulesFor(selected);
     const { checkpoints, shields, patrol } = this.rules;
@@ -228,7 +231,7 @@ export class World {
     // Use the stance at the button edge. A stomp landing is not a Down press.
     if (input.stomp && !input.jump && !input.spin) this.entities.enterSecret(p);
     if (this.boss) this.entities.crates = this.boss.crates;
-    move(p, input, this.entities);
+    move(p, input, this.entities, this.autoRun);
     if (prior !== "SpinJump" && p.movement === "SpinJump")
       p.spinStart = this.tick - 1;
     this.entities.advance(p, this.tick);

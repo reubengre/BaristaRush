@@ -12,13 +12,13 @@ function fixture() {
   }
   return { p, run };
 }
-it("accelerates, caps walk and sprint, brakes and reverses", () => {
+it("accelerates, runs without a modifier, brakes and reverses", () => {
   const { p, run } = fixture();
   run(1, { move: 1 });
   expect(p.velocity.x).toBe(0.75);
   run(15, { move: 1 });
-  expect(p.velocity.x).toBe(5);
-  run(12, { move: 1, sprint: true });
+  expect(p.velocity.x).toBe(8);
+  run(12, { move: 1, sprint: false });
   expect(p.velocity.x).toBe(8);
   run(10);
   expect(p.velocity.x).toBe(0);

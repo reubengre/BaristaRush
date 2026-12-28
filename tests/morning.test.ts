@@ -127,13 +127,13 @@ it("consumes cream exactly once and expires protection in the spill", () => {
   for (let n = 1; n < c.protection; n++) expect(w.step(idle)).toBeUndefined();
   expect(w.step(idle)).toBe("DEAD");
 });
-it("boosts both speeds, protects from mug and hazard, then expires", () => {
+it("boosts automatic running, protects from mug and hazard, then expires", () => {
   const w = at(272);
   w.step(idle);
   expect(w.player.espresso).toBe(480);
   for (let i = 0; i < 12; i++) w.step({ ...idle, move: 1 });
-  expect(w.player.velocity.x).toBe(6.25);
-  for (let i = 0; i < 18; i++) w.step({ ...idle, move: 1, sprint: true });
+  expect(w.player.velocity.x).toBe(9);
+  for (let i = 0; i < 18; i++) w.step({ ...idle, move: 1 });
   expect(w.player.velocity.x).toBe(10);
   w.player.position.x = 287;
   w.player.velocity.x = 0;
@@ -153,7 +153,7 @@ it("reaches the second cup from a rooftop spin bounce", () => {
   const w = at(175.5, 4.6);
   w.player.movement = "SpinJump";
   w.player.velocity.y = -15;
-  for (let i = 0; i < 66; i++) w.step({ ...idle, move: 1, sprint: true });
+  for (let i = 0; i < 66; i++) w.step({ ...idle, move: 1 });
   expect(w.entities.removed.has("cup-2")).toBe(true);
 });
 it("retains run progress on respawn and clears it on quick restart", () => {
@@ -186,14 +186,19 @@ it("stays on the sidewalk and can jump into the first balcony via stripes", () =
   const w = at(30);
   for (let i = 0; i < 150; i++) {
     const x = w.player.position.x;
-    w.step({ ...idle, move: 1, jump: i === 35, held: i >= 35 });
+    w.step({ ...idle, move: 1, jump: i === 24, held: i >= 24 });
     if (x > 40) break;
   }
   expect(w.player.position.x).toBeGreaterThan(40);
   expect(w.player.position.y).toBe(0);
   const upper = at(29);
   for (let i = 0; i < 142; i++)
-    upper.step({ ...idle, move: 1, jump: i === 10, held: true });
+    upper.step({
+      ...idle,
+      move: upper.player.position.x < 38 ? 1 : 0,
+      jump: i === 4,
+      held: true,
+    });
   expect(upper.player.position.y).toBeCloseTo(3.6);
   expect(upper.entities.removed.has("bean-39")).toBe(true);
 });
@@ -201,7 +206,7 @@ it("allows an interior traversal beneath the counter and across the grate", () =
   const w = at(131);
   for (let i = 0; i < 180; i++) {
     const jump = i === 40 || i === 110;
-    w.step({ ...idle, move: 1, jump, sprint: true, held: true });
+    w.step({ ...idle, move: 1, jump, held: true });
   }
   expect(w.player.position.x).toBeGreaterThan(152);
   expect(w.player.position.y).toBe(0);
