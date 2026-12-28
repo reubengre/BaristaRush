@@ -65,37 +65,44 @@ export function setupSettings(
       { signal },
     );
   sync();
-  const full = input("fullscreen"),
+  const full = document.querySelector<HTMLButtonElement>("#fullscreen")!,
     other = input("settings-fullscreen");
   const fullscreen = () => {
-    full.checked = other.checked = !!document.fullscreenElement;
+    const active = !!document.fullscreenElement;
+    other.checked = active;
+    full.textContent = active ? "Exit Fullscreen" : "Fullscreen";
+    full.setAttribute("aria-pressed", String(active));
   };
-  full.closest("label")!.hidden = !document.fullscreenEnabled;
+  full.hidden = !document.fullscreenEnabled;
   other.disabled = !document.fullscreenEnabled;
   const status = panel.querySelector("#settings-status")!;
   if (other.disabled)
     status.textContent = "Fullscreen unavailable in this browser.";
   fullscreen();
   document.addEventListener("fullscreenchange", fullscreen, { signal });
-  for (const control of [full, other])
-    control.addEventListener(
-      "change",
-      async () => {
-        const message = panel.open
-          ? status
-          : document.querySelector("#fullscreen-status")!;
-        message.textContent = "";
-        try {
-          if (control.checked)
-            await document.documentElement.requestFullscreen();
-          else await document.exitFullscreen();
-        } catch {
-          message.textContent = "Fullscreen change blocked.";
-        }
-        fullscreen();
-      },
-      { signal },
-    );
+  const toggleFullscreen = async (enter: boolean) => {
+    const message = panel.open
+      ? status
+      : document.querySelector("#fullscreen-status")!;
+    message.textContent = "";
+    try {
+      if (enter) await document.documentElement.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch {
+      message.textContent = "Fullscreen change blocked.";
+    }
+    fullscreen();
+  };
+  full.addEventListener(
+    "click",
+    () => void toggleFullscreen(!document.fullscreenElement),
+    { signal },
+  );
+  other.addEventListener(
+    "change",
+    () => void toggleFullscreen(other.checked),
+    { signal },
+  );
   document.querySelector("#settings-open")!.addEventListener(
     "click",
     () => {

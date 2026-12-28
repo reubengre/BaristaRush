@@ -91,6 +91,8 @@ export type Missile = Rect & {
   dx: number;
   dy: number;
   life: number;
+  prevX?: number;
+  prevY?: number;
   kind: "bean" | "star" | "return";
   source: string;
 };
@@ -108,6 +110,9 @@ export function projectiles(e: Entities, p: Player, tick: number) {
         e.removed.add(c.id);
         e.shots.push({
           ...c,
+          id: "shot-" + c.id + "-" + tick,
+          prevX: c.x,
+          prevY: c.y,
           dx: 0.25 * p.facing,
           dy: 0.09,
           life: 90,
@@ -120,8 +125,11 @@ export function projectiles(e: Entities, p: Player, tick: number) {
     if (p.action && p.carried) {
       e.shots.push({
         ...p.carried,
+        id: "shot-" + p.carried.id + "-" + tick,
         x: p.position.x - 0.5,
         y: p.position.y + 0.1,
+        prevX: p.position.x - 0.5,
+        prevY: p.position.y + 0.1,
         dx: 0.25 * p.facing,
         dy: 0.09,
         life: 90,
@@ -166,6 +174,8 @@ export function projectiles(e: Entities, p: Player, tick: number) {
     }
   }
   for (const s of e.shots) {
+    s.prevX = s.x;
+    s.prevY = s.y;
     s.x += s.dx;
     s.y += s.dy;
     s.life--;

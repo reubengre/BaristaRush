@@ -82,3 +82,31 @@ it("does not mistake the crane arena for a destructible crate", () => {
   expect(w.player.position.x).toBeGreaterThanOrEqual(0.34);
   expect(w.entities.removed.size).toBe(0);
 });
+
+it("keeps thrown District 3 crates visible with unique IDs and interpolation coords", () => {
+  const l = StageRegistry.get("drydock")!;
+  const w = new World(l);
+  const crate = l.loose![0];
+  expect(crate).toBeDefined();
+  // Pick up crate on the ground.
+  w.player = new Player({ x: crate.x + 0.5, y: crate.y });
+  w.player.grounded = true;
+  w.step({ ...idle });
+  expect(w.player.carried).toBeDefined();
+  expect(w.entities.removed.has(crate.id)).toBe(true);
+
+  // Throw crate with spin action.
+  w.step({ ...idle, spin: true });
+  expect(w.player.carried).toBeUndefined();
+  expect(w.entities.shots).toHaveLength(1);
+  const shot = w.entities.shots[0];
+  expect(shot.id).not.toBe(crate.id);
+  expect(w.entities.removed.has(shot.id)).toBe(false);
+  expect(shot.prevX).toBeDefined();
+  expect(shot.prevY).toBeDefined();
+
+  const xBefore = shot.x;
+  w.step({ ...idle });
+  expect(shot.prevX).toBe(xBefore);
+  expect(shot.x).not.toBe(xBefore);
+});

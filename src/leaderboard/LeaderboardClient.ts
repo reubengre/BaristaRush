@@ -9,10 +9,13 @@ import {
 export class LeaderboardClient {
   private memory = new Map<string, Board>();
   private revision = new Map<string, number>();
+  readonly url: string;
   constructor(
-    readonly url: string = "",
+    url: string = "",
     private timeout = 3000,
-  ) {}
+  ) {
+    this.url = url.trim().replace(/\/$/, "");
+  }
   cached(id: string) {
     const known = this.memory.get(id);
     if (known) return known;
@@ -29,7 +32,7 @@ export class LeaderboardClient {
     const version = this.revision.get(id) ?? 0;
     try {
       const response = await fetch(
-        this.url.replace(/\/$/, "") +
+        this.url +
           (body ? "/submit" : "/leaderboard/" + encodeURIComponent(id)),
         {
           signal: AbortSignal.timeout(this.timeout),

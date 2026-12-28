@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { it, expect, vi, afterEach } from "vitest";
 import type { DialogueUI } from "../src/ui/DialogueUI";
 import type { LeaderboardPanel } from "../src/ui/LeaderboardPanel";
@@ -85,3 +86,27 @@ it.each([1280 / 720, 844 / 390, 2.4])(
     expect((right.x + right.w) * unit).toBeGreaterThan(7 * unit + width / 2);
   },
 );
+
+it("uses Play and a Fullscreen toggle button on the Title Screen and triggers opening_lockout on Play", () => {
+  const html = readFileSync("index.html", "utf8");
+  expect(html).toContain('<button id="play">Play</button>');
+  expect(html).toContain(
+    '<button type="button" id="fullscreen" hidden>Fullscreen</button>',
+  );
+  expect(html).not.toContain('<input type="checkbox" id="fullscreen"');
+
+  const gameUI = readFileSync("src/ui/GameUI.ts", "utf8");
+  expect(gameUI).toContain('"Play"');
+  expect(gameUI).toContain('"Play • Unranked"');
+  expect(gameUI).not.toContain("1-1   Morning Rush");
+  expect(gameUI).not.toContain(
+    'state === "MAIN_MENU" &&\n        !this.save.seenCutscenes.includes("opening_lockout")',
+  );
+  expect(gameUI).not.toContain(
+    'this.dialogue.play("opening_lockout");',
+  );
+
+  const settings = readFileSync("src/ui/Settings.ts", "utf8");
+  expect(settings).toContain('"Exit Fullscreen"');
+  expect(settings).toContain('"Fullscreen"');
+});

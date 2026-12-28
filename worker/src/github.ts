@@ -43,7 +43,7 @@ export async function leaderboard(
     if (read.ok) {
       const file = (await read.json()) as { sha: string; content: string };
       sha = file.sha;
-      board = JSON.parse(atob(file.content));
+      board = JSON.parse(atob(file.content.replace(/\s+/g, "")));
       if (!sha || !validBoard(board, id)) throw Error("Invalid board");
     } else if (read.status !== 404) throw Error("Read failed");
     if (!submission) return board;

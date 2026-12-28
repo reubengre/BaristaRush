@@ -37,7 +37,12 @@ export default {
     const path = new URL(request.url).pathname;
     try {
       if (request.method === "GET" && path.startsWith("/leaderboard/")) {
-        const id = path.slice("/leaderboard/".length);
+        let id: string;
+        try {
+          id = decodeURIComponent(path.slice("/leaderboard/".length));
+        } catch {
+          return error(400);
+        }
         if (!StageRegistry.has(id)) return error(404);
         return Response.json(await leaderboard(env, id), { headers });
       }

@@ -41,9 +41,12 @@ function bolt(f: number) {
 }
 export function traversalScene(
   w: World,
-  sprite: Sprite,
+  sprite: (
+    ...args: Parameters<Sprite>
+  ) => { center: { set: (x: number, y: number) => void }; material: { rotation: number } } | void,
   tick: number,
   visible: (r: Rect) => boolean,
+  alpha = 1,
 ) {
   const { level: l, entities: e, player: p, boss: b } = w;
   const f = Math.floor(tick / 5) % 4;
@@ -185,8 +188,46 @@ export function traversalScene(
   ]) {
     if (e.removed.has(r.id) || !visible(r)) continue;
     const star = "kind" in r ? r.kind !== "bean" : r.id === "return";
-    if (star) sprite("star" + f, () => bolt(f), mid(r), r.y * unit, 6);
-    else sprite("bean-case", chest, mid(r), r.y * unit, 6);
+    const shot = "dx" in r ? (r as import("../systems/Traversal").Missile) : undefined;
+    const missile = r === b?.missile ? b.missile : undefined;
+    const px =
+      shot?.prevX !== undefined
+        ? shot.prevX + (r.x - shot.prevX) * alpha
+        : r.x;
+    const py =
+      shot?.prevY !== undefined
+        ? shot.prevY + (r.y - shot.prevY) * alpha
+        : r.y;
+    const cx = (px + r.w / 2) * unit;
+    if (star) {
+      sprite("star" + f, () => bolt(f), cx, py * unit, 6);
+      continue;
+    }
+    if (shot || missile) {
+      const flying = sprite(
+        "bean-case-fly",
+        chest,
+        cx,
+        (py + r.h / 2) * unit,
+        6,
+      );
+      if (flying) {
+        flying.center.set(0.5, 0.5);
+        const dir = shot
+          ? shot.dx >= 0
+            ? -1
+            : 1
+          : missile && 6.6 < missile.startX
+            ? 1
+            : -1;
+        const age = shot
+          ? 90 - shot.life + alpha
+          : (missile?.life ?? 0) + alpha;
+        flying.material.rotation = dir * age * 0.24;
+      }
+    } else {
+      sprite("bean-case", chest, cx, py * unit, 6);
+    }
   }
   if (wind && w.tick % 120 < 48)
     for (const t of e.enemies) {

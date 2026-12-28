@@ -117,3 +117,51 @@ it("denies foreign origins and oversized bodies before GitHub and retries confli
   );
   expect(await get.json()).toEqual(JSON.parse(atob(write.content)));
 });
+
+it("handles OPTIONS CORS for GitHub Pages, 415 non-JSON, base64 newlines, and trims client URL", async () => {
+  const env = {
+    ALLOWED_ORIGIN: "https://reubengre.github.io",
+    GITHUB_TOKEN: "test-only",
+    BRANCH: "leaderboards",
+    REPOSITORY: "reubengre/BaristaRush",
+  };
+  const preflight = await worker.fetch(
+    new Request("https://relay.test/submit", {
+      method: "OPTIONS",
+      headers: { Origin: env.ALLOWED_ORIGIN },
+    }),
+    env,
+  );
+  expect(preflight.status).toBe(204);
+  expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe(
+    env.ALLOWED_ORIGIN,
+  );
+
+  const badType = await worker.fetch(
+    new Request("https://relay.test/submit", {
+      method: "POST",
+      headers: { Origin: env.ALLOWED_ORIGIN, "content-type": "text/plain" },
+      body: "{}",
+    }),
+    env,
+  );
+  expect(badType.status).toBe(415);
+
+  const encoded = btoa(JSON.stringify(board));
+  const withNewlines = encoded.slice(0, 12) + "\n" + encoded.slice(12) + "\n";
+  const fetch = vi.fn().mockResolvedValueOnce(
+    Response.json({ sha: "abc", content: withNewlines }),
+  );
+  vi.stubGlobal("fetch", fetch);
+  const get = await worker.fetch(
+    new Request("https://relay.test/leaderboard/" + encodeURIComponent(stageId), {
+      headers: { Origin: env.ALLOWED_ORIGIN },
+    }),
+    env,
+  );
+  expect(get.status).toBe(200);
+  expect(await get.json()).toEqual(board);
+
+  const client = new LeaderboardClient("  https://relay.test/  ");
+  expect(client.url).toBe("https://relay.test");
+});

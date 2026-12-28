@@ -131,7 +131,8 @@ pre {
   margin: 14px 0 0;
 }
 #practice,
-#menu {
+#menu,
+#fullscreen {
   background: none;
   color: #164d41;
   font-size: 14px;
@@ -302,7 +303,8 @@ button {
   text-transform: uppercase;
 }
 #practice,
-#menu {
+#menu,
+#fullscreen {
   border: 2px solid #241b18;
 }
 nav button {

@@ -176,11 +176,6 @@ export class GameUI {
       this.last = state;
       this.panel.hidden = state === "PLAYING" || state === "OVERWORLD";
       this.overworld.draw();
-      if (
-        state === "MAIN_MENU" &&
-        !this.save.seenCutscenes.includes("opening_lockout")
-      )
-        this.dialogue.play("opening_lockout");
       if (state === "LEVEL_COMPLETE" && b) {
         this.panel.hidden = true;
         this.pause.hidden = true;
@@ -211,8 +206,8 @@ export class GameUI {
       this.restart.hidden = menu || complete;
       this.play.textContent = menu
         ? this.save.data.activeKeystones.length
-          ? "1-1 Morning Rush • Unranked"
-          : "1-1   Morning Rush   ➜"
+          ? "Play • Unranked"
+          : "Play"
         : complete
           ? "Replay"
           : state === "PAUSED"

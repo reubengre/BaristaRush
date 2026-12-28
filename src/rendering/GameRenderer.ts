@@ -108,6 +108,7 @@ export class GameRenderer {
       this.sprites.push(sprite);
     }
     sprite.material = material;
+    sprite.material.rotation = 0;
     sprite.visible = true;
     sprite.renderOrder = z;
     const { width, height } = material.map!.image as HTMLCanvasElement;
@@ -493,6 +494,7 @@ export class GameRenderer {
       this.sprite.bind(this),
       this.feel.reduced ? 0 : tick,
       visible,
+      this.feel.reduced ? 1 : alpha,
     );
     furniture(world, this.sprite.bind(this), this.feel.reduced ? 0 : tick);
     if (world.boss)
