@@ -11,10 +11,10 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
-    <script type="module" crossorigin src="./assets/index-DN2msuiK.js"></script>
+    <script type="module" crossorigin src="./assets/index-CxYorQBs.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/three-core-PUkaWqoN.js">
     <link rel="modulepreload" crossorigin href="./assets/three-webgl-C_tz2Sid.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-BWyaQ2uI.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-a09S6k74.css">
   </head>
   <body>
     <img
@@ -36,6 +36,15 @@
         <small>★ &nbsp; THE GREAT DECAF LOCKOUT &nbsp; ★</small>
         <h1>Barista <em>Rush</em></h1>
         <div id="results" hidden></div>
+        <label id="player-name-row"
+          >Name
+          <input
+            id="player-name"
+            type="text"
+            maxlength="16"
+            placeholder="Barista"
+            autocomplete="off"
+        /></label>
         <button id="map">District Map</button>
         <button id="play">Play</button>
         <button hidden id="restart">Restart</button>
@@ -67,6 +76,15 @@
     <dialog id="settings" aria-labelledby="settings-title">
       <form method="dialog">
         <h2 id="settings-title">Settings</h2>
+        <label
+          >Player name
+          <input
+            type="text"
+            id="settings-player-name"
+            maxlength="16"
+            placeholder="Barista"
+            autocomplete="off"
+        /></label>
         <label><input type="checkbox" id="mute" /> Master mute</label>
         <label
           >Music <input type="range" id="music" min="0" max="100" /><output
