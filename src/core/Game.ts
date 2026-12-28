@@ -31,7 +31,29 @@ export class StateMachine {
     this.current = next;
   }
 }
+export interface WarpOptions {
+  intro: boolean;
+  reveal: boolean;
+  testMode: boolean;
+}
 export class Game {
+  private warpOptions?: Readonly<WarpOptions>;
+  private priorReveal = false;
+  get playtest() {
+    return this.warpOptions;
+  }
+  warp(destination: LevelDefinition, options: WarpOptions) {
+    if (this.state !== "MAIN_MENU" && this.state !== "OVERWORLD") return;
+    this.priorReveal = this.revealed;
+    this.warpOptions = { ...options };
+    this.setOverlay(false);
+    this.restart(destination, []);
+  }
+  private leaveWarp() {
+    if (!this.playtest) return;
+    this.revealed = this.priorReveal;
+    this.warpOptions = undefined;
+  }
   onStart?: (world: World) => void;
   onPhaseTwo?: () => void;
   onCue?: (event: Cue) => void;
@@ -62,11 +84,13 @@ export class Game {
   }
   overworld() {
     this.machine.transition("OVERWORLD");
+    this.leaveWarp();
     this.input.clear();
   }
   menu() {
     this.machine.transition("MAIN_MENU");
     this.input.clear();
+    this.leaveWarp();
     this.world = new World(level);
     this.ghosts.clear();
     this.recorder = undefined;
@@ -93,9 +117,11 @@ export class Game {
     this.input.clear();
     this.world = new World(selected ?? this.world.source, keys);
     const id = this.world.level.id;
-    this.recorder = StageRegistry.has(id)
-      ? new ReplayRecorder(id, this.world.rules.activeKeystones)
-      : undefined;
+    if (this.playtest) this.revealed = this.priorReveal;
+    this.recorder =
+      !this.playtest && StageRegistry.has(id)
+        ? new ReplayRecorder(id, this.world.rules.activeKeystones)
+        : undefined;
     this.ghosts = (this.recorder && this.loadGhosts?.(id)) || new Map();
     this.clock = new Clock();
     this.alpha = 0;
@@ -127,7 +153,13 @@ export class Game {
       for (const [kind, ghost] of this.ghosts)
         if (!ghost.step()) this.ghosts.delete(kind);
       const summary = this.world.entities.result;
-      if (summary && this.recorder)
+      if (summary && this.playtest)
+        this.world.entities.result = Object.freeze({
+          ...summary,
+          isRanked: false,
+          playtest: true,
+        });
+      else if (summary && this.recorder)
         this.world.entities.result = Object.freeze({
           ...summary,
           replay: this.recorder.finish(),

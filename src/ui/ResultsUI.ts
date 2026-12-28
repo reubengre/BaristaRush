@@ -1,3 +1,4 @@
+import type { WarpOptions } from "../core/Game";
 import { StageRegistry } from "../campaign/StageRegistry";
 import { hz } from "../config/physics";
 import type { Result } from "../systems/ScoringSystem";
@@ -12,14 +13,16 @@ export class ResultsUI {
   private panel = document.querySelector<HTMLElement>("#results")!;
   private points = document.createElement("strong");
   private elapsed = 0;
-  show(id: string, r?: Result, best = false) {
+  show(id: string, r?: Result, best = false, warp?: WarpOptions) {
     this.panel.hidden = !r;
     if (!r) return;
-    const record = this.scores.submit(
-      r.isRanked ? id : id + ":keystone",
-      r.exitType,
-      r.total,
-    );
+    const record =
+      !warp?.testMode &&
+      this.scores.submit(
+        warp ? "practice:" + id : r.isRanked ? id : id + ":keystone",
+        r.exitType,
+        r.total,
+      );
     const quota = StageRegistry.get(id)!.totalBeans;
     this.elapsed = 0;
     this.panel.replaceChildren(
@@ -41,7 +44,13 @@ export class ResultsUI {
       this.points,
       best || record ? "★ Personal Best" : "",
       document.createElement("br"),
-      r.isRanked ? "Ranked" : "Unranked (Keystone Active)",
+      warp
+        ? warp.testMode
+          ? "Playtest · No save"
+          : "Practice · Local only"
+        : r.isRanked
+          ? "Ranked"
+          : "Unranked (Keystone Active)",
     );
   }
   draw(r: Result, ms: number) {

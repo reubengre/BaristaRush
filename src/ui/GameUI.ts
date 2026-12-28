@@ -2,6 +2,7 @@ import type { Attack } from "../entities/Boss";
 import { nameplate } from "../rendering/GateScene";
 import { entryScenes, outros } from "../story/scripts";
 import { CampaignGraph } from "../campaign/CampaignGraph";
+import { DevWarpModal } from "./DevWarpModal";
 import { LeaderboardPanel } from "./LeaderboardPanel";
 import { DialogueUI } from "./DialogueUI";
 import { credits } from "./EndingUI";
@@ -56,17 +57,27 @@ export class GameUI {
     document.body.append(this.bar);
     signal.addEventListener("abort", () => this.bar.remove());
     game.revealed = this.save.revealSeen;
+    new DevWarpModal(game, this.title, reset, signal);
     this.dialogue = new DialogueUI(game, this.save, reset, signal);
     game.onStart = (w) => {
       const node = CampaignGraph.find((s) => s.id === w.level.id);
-      if (node) this.save.enter(node.districtId);
+      if (node && !game.playtest) this.save.enter(node.districtId);
       const scenes = entryScenes(w.level.id, w.boss?.spec.id).filter(
         (id) =>
           id !== "opening_lockout" ||
           !this.save.seenCutscenes.includes(id) ||
           (this.dialogue.replay && node?.stageNumber === "1-1"),
       );
-      this.dialogue.sequence(scenes);
+      if (game.playtest) {
+        const options = game.playtest;
+        this.dialogue.sequence(
+          scenes.filter((id) =>
+            id === "finale_reveal"
+              ? options.reveal
+              : options.intro && id !== "opening_lockout",
+          ),
+        );
+      } else this.dialogue.sequence(scenes);
     };
     game.onPhaseTwo = () => this.dialogue.play("finale_phase2_shift");
     this.leaderboard = new LeaderboardPanel(game, this.save);
@@ -145,7 +156,7 @@ export class GameUI {
               ? "MIRROR " + (b.index + 1) + "/4"
               : (attacks[b.attack] ?? b.attack).toUpperCase();
       const text =
-        nameplate(b.spec.id, this.save.revealSeen) +
+        nameplate(b.spec.id, game.revealed) +
         " · P" +
         b.phase +
         (world.player.tier === 3 || world.player.reserveShield ? " ◆" : "") +
@@ -172,9 +183,11 @@ export class GameUI {
         this.panel.hidden = true;
         this.pause.hidden = true;
         const id = b.spec.id;
-        this.save.defeat(id);
+        if (!game.playtest) this.save.defeat(id);
         this.dialogue.play(outros[id], () =>
-          id === "joel" ? credits(game, this.save) : game.overworld(),
+          id === "joel" && !game.playtest
+            ? credits(game, this.save)
+            : game.overworld(),
         );
         this.touch();
         return;
@@ -222,11 +235,12 @@ export class GameUI {
       this.results.show(
         world.level.id,
         complete && campaign ? result : undefined,
-        complete && campaign && result
+        complete && campaign && result && !game.playtest
           ? this.save.record(world.level.id, result)
           : false,
+        game.playtest,
       );
-      if (complete && campaign && result)
+      if (complete && campaign && result && !game.playtest)
         this.leaderboard.mount(
           document.querySelector("#results")!,
           world.level.id,

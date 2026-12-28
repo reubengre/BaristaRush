@@ -229,7 +229,8 @@ export class SaveManager {
           }
     } catch {}
   }
-  record(id: string, run: RunSummary) {
+  record(id: string, run: RunSummary & { playtest?: boolean }) {
+    if (run.playtest) return false;
     const stage = StageRegistry.get(id);
     if (!stage) return false;
     const record = this.data.records[id];

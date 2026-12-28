@@ -113,7 +113,13 @@ export class DialogueUI {
     this.play(first, () => this.sequence(rest, done));
   }
   play(id: Scene, done = () => {}) {
-    if (!this.replay && this.save.seenCutscenes.includes(id)) {
+    if (
+      this.game.playtest
+        ? !this.game.playtest.intro ||
+          (!this.game.revealed &&
+            (id === "finale_phase2_shift" || id === "finale_defeat"))
+        : !this.replay && this.save.seenCutscenes.includes(id)
+    ) {
       done();
       return;
     }
@@ -125,14 +131,14 @@ export class DialogueUI {
     if (id === "opening_lockout") this.game.onCue?.("warning");
     if (id.endsWith("_outro")) this.game.onCue?.("smash");
     if (id === "finale_reveal") {
-      this.save.see(id);
+      if (!this.game.playtest) this.save.see(id);
       this.game.revealed = true;
     }
 
     this.finish = () => {
       box.close();
       this.game.setOverlay(false);
-      this.save.see(id);
+      if (!this.game.playtest) this.save.see(id);
       this.reset();
       done();
     };

@@ -1,0 +1,141 @@
+h1.logo {
+  touch-action: manipulation;
+}
+dialog.warp {
+  width: min(960px, 96vw);
+  max-height: 92dvh;
+  padding: clamp(12px, 2vw, 22px);
+  color: #fff3cb;
+  background: repeating-linear-gradient(
+    135deg,
+    #102926 0 8px,
+    #142f2a 8px 16px
+  );
+  border: 4px solid #241b18;
+  box-shadow:
+    inset 0 0 0 2px #ffc86b,
+    inset 0 0 0 5px #954f2b,
+    0 5px #241b18;
+  font:
+    bold clamp(12px, 1.2vw, 15px)/1.25 "Courier New",
+    monospace;
+  overflow: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.warp::backdrop {
+  background: #0e101ad9;
+}
+.warp header,
+.warp-options {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+}
+.warp header {
+  justify-content: space-between;
+}
+.warp h2,
+.warp h3 {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  color: #ffd176;
+  text-shadow: 2px 2px #241b18;
+}
+.warp h2 {
+  font-size: 1.35em;
+}
+.warp h3 {
+  font-size: 1em;
+  color: var(--district);
+  padding: 6px 0;
+}
+.warp-options {
+  margin: 8px 0;
+}
+.warp label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.warp input {
+  margin: 0;
+  accent-color: #ffbf52;
+  width: 16px;
+  height: 16px;
+}
+.warp label:has(:disabled) {
+  opacity: 0.55;
+}
+.warp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.warp-grid > div {
+  display: grid;
+  grid-template-rows: auto repeat(6, 1fr);
+  gap: 4px;
+}
+.warp button {
+  font: inherit;
+  color: #fff3cb;
+  text-transform: none;
+  padding: 6px 9px;
+  margin: 0;
+  background: #24554a;
+  box-shadow:
+    inset 0 0 0 1px #608c73,
+    0 2px #0a1514;
+  border: 2px solid #241b18;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.warp button b {
+  display: block;
+  color: var(--district);
+}
+.warp-grid button:last-child {
+  background: #63332a;
+  box-shadow: inset 0 0 0 1px #cb8c4b;
+}
+.warp button:is(:hover, :focus-visible) {
+  outline: 2px solid #ffcc64;
+  z-index: 1;
+}
+.warp small {
+  color: #ffdc95;
+}
+@media (max-width: 680px) {
+  .warp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (orientation: landscape) and (max-height: 510px) {
+  dialog.warp {
+    font-size: 11px;
+    padding: 10px;
+    max-height: 96dvh;
+  }
+  .warp-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .warp button {
+    padding: 4px;
+  }
+  .warp button b {
+    display: inline;
+  }
+  .warp h3 {
+    padding: 1px 0;
+  }
+  .warp-options {
+    margin: 5px 0;
+  }
+}
