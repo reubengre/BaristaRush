@@ -28,6 +28,13 @@ export class LeaderboardPanel {
         ghosts.set("PB", new ReplayPlayer(pb));
       return ghosts;
     };
+    game.loadGhostNames = (id) => {
+      const names = new Map<GhostKind, string>();
+      const top = this.client.cached(id)?.entries[0];
+      if (top?.replay) names.set("#1", top.playerName);
+      if (save.ghost(id)?.replay) names.set("PB", save.displayName);
+      return names;
+    };
   }
   mount(parent: HTMLElement, id: string, run?: Result) {
     const panel = document.createElement("div");
@@ -106,6 +113,7 @@ export class LeaderboardPanel {
     const input = form.querySelector("input")!,
       button = form.querySelector("button")!,
       status = form.querySelector("output")!;
+    input.value = this.save.displayName;
     input.onkeydown = (e) => e.stopPropagation();
     form.onsubmit = async (e) => {
       e.preventDefault();
@@ -115,6 +123,7 @@ export class LeaderboardPanel {
         status.textContent = "Use letters or numbers.";
         return;
       }
+      this.save.setPlayerName(input.value);
       submitting = true;
       button.disabled = true;
       status.textContent = "Submitting…";

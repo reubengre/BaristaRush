@@ -110,3 +110,18 @@ it("uses Play and a Fullscreen toggle button on the Title Screen and triggers op
   expect(settings).toContain('"Exit Fullscreen"');
   expect(settings).toContain('"Fullscreen"');
 });
+
+it("provides Player Name inputs on Title Screen and Settings and renders ghost holder names", () => {
+  const html = readFileSync("index.html", "utf8");
+  expect(html).toContain('id="player-name"');
+  expect(html).toContain('id="settings-player-name"');
+
+  const ghostRenderer = readFileSync("src/rendering/GhostRenderer.ts", "utf8");
+  expect(ghostRenderer).toContain("holderName?: string");
+  expect(ghostRenderer).toContain('kind + " " + clean');
+
+  const panel = readFileSync("src/ui/LeaderboardPanel.ts", "utf8");
+  expect(panel).toContain("game.loadGhostNames");
+  expect(panel).toContain('names.set("#1", top.playerName)');
+  expect(panel).toContain('names.set("PB", save.displayName)');
+});

@@ -407,3 +407,23 @@ aside canvas {
     font-size: 12px;
   }
 }
+
+#player-name-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 4px auto 10px;
+  font: bold 13px "Courier New", monospace;
+  text-transform: uppercase;
+  color: #104e40;
+}
+#player-name,
+#settings-player-name {
+  width: 150px;
+  padding: 6px 8px;
+  border: 2px solid #241b18;
+  background: #fff9e6;
+  color: #241b18;
+  font: bold 14px "Courier New", monospace;
+}

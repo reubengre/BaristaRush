@@ -232,7 +232,7 @@ export class GameRenderer {
     layer("shops", this.shops, 0.46, ground - 37 - (y + ground) * 0.48, -8);
     layer("fence", this.fence, 0.78, ground - 19 - (y + ground) * 0.78, -7);
   }
-  draw({ world, alpha, state, ghosts, revealed, playtest }: Game, ms: number) {
+  draw({ world, alpha, state, ghosts, ghostNames, revealed, playtest }: Game, ms: number) {
     this.feel.advance(world, state === "PAUSED" ? 0 : ms);
     if (state === "OVERWORLD") return;
     this.used = 0;
@@ -515,6 +515,7 @@ export class GameRenderer {
         lerp(runner.previous.y, runner.position.y),
         tick,
         detailed,
+        ghostNames.get(kind),
       );
     }
     const pose = poseOf(p);

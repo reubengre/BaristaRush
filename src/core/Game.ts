@@ -62,7 +62,9 @@ export class Game {
   }
   private recorder?: ReplayRecorder;
   ghosts = new Map<GhostKind, ReplayPlayer>();
+  ghostNames = new Map<GhostKind, string>();
   loadGhosts?: (id: string) => Map<GhostKind, ReplayPlayer>;
+  loadGhostNames?: (id: string) => Map<GhostKind, string>;
   revealed = false;
   overlay = false;
   setOverlay(open: boolean) {
@@ -93,6 +95,7 @@ export class Game {
     this.leaveWarp();
     this.world = new World(level);
     this.ghosts.clear();
+    this.ghostNames.clear();
     this.recorder = undefined;
     this.alpha = 0;
   }
@@ -123,6 +126,7 @@ export class Game {
         ? new ReplayRecorder(id, this.world.rules.activeKeystones)
         : undefined;
     this.ghosts = (this.recorder && this.loadGhosts?.(id)) || new Map();
+    this.ghostNames = (this.recorder && this.loadGhostNames?.(id)) || new Map();
     this.clock = new Clock();
     this.alpha = 0;
     this.machine.transition("PLAYING");

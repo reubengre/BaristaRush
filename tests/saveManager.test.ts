@@ -100,3 +100,28 @@ it("retains discoveries from older exit locations when migrating a profile", () 
     "steam-vault",
   ]);
 });
+
+it("sanitizes, persists, and falls back to Barista for player name", () => {
+  const data = new Map<string, string>();
+  const store = () => ({
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      data.set(k, v);
+    },
+    removeItem: (k: string) => {
+      data.delete(k);
+    },
+  });
+
+  const s1 = new SaveManager(store);
+  expect(s1.playerName).toBe("");
+  expect(s1.displayName).toBe("Barista");
+
+  expect(s1.setPlayerName("   ")).toBe("Barista");
+  expect(new SaveManager(store).displayName).toBe("Barista");
+
+  expect(s1.setPlayerName("  <Reuben!> 1234567890  ")).toBe("Reuben 123456789");
+  const s2 = new SaveManager(store);
+  expect(s2.playerName).toBe("Reuben 123456789");
+  expect(s2.displayName).toBe("Reuben 123456789");
+});

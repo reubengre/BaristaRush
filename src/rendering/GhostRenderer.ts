@@ -1,6 +1,7 @@
 import type { Sprite } from "three";
 import type { Player } from "../simulation/World";
 import type { GhostKind } from "../replay/ReplayTypes";
+import { cleanName } from "../leaderboard/LeaderboardTypes";
 import { Pixels, label, ink } from "./Pixels";
 import { artFrame, poseFrame } from "./StreetApproach";
 import { barista, type Pose } from "./Sprites";
@@ -34,6 +35,7 @@ export function drawGhost(
   y: number,
   tick: number,
   detailed: boolean,
+  holderName?: string,
 ) {
   const pose = poseOf(p),
     phase = Math.floor(tick / (pose === "idle" ? 32 : 6)) % 4;
@@ -56,16 +58,19 @@ export function drawGhost(
   body.material.color.set(color);
   body.material.opacity = 0.52;
   body.material.alphaTest = 0.1;
+  const clean = holderName ? cleanName(holderName) : "";
+  const tag = (clean ? kind + " " + clean : kind).toUpperCase();
   draw(
-    "badge" + kind,
+    "badge-" + kind + "-" + tag,
     () => {
-      const badge = new Pixels(17, 11);
-      badge.frame(0, 0, 17, 11, ink, color);
-      label(badge, 3, 2, kind, color);
+      const w = Math.max(17, tag.length * 6 + 5);
+      const badge = new Pixels(w, 11);
+      badge.frame(0, 0, w, 11, ink, color);
+      label(badge, 3, 2, tag, color);
       return badge;
     },
-    x + (kind === "PB" ? -10 : 10),
-    y + body.scale.y + 3,
+    x + (clean ? 0 : kind === "PB" ? -10 : 10),
+    y + body.scale.y + (kind === "#1" && clean ? 15 : 3),
     7,
   );
 }

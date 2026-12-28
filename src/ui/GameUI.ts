@@ -39,6 +39,11 @@ export class GameUI {
   private panel = document.querySelector("main")!;
   private title = document.querySelector("h1")!;
   private play = document.querySelector<HTMLButtonElement>("#play")!;
+  private nameRow = document.querySelector<HTMLElement>("#player-name-row");
+  private nameInput = document.querySelector<HTMLInputElement>("#player-name");
+  private settingsNameInput = document.querySelector<HTMLInputElement>(
+    "#settings-player-name",
+  );
   private restart = document.querySelector<HTMLButtonElement>("#restart")!;
   private timer = document.querySelector("time")!;
   debug = document.querySelector("pre")!;
@@ -97,6 +102,20 @@ export class GameUI {
       { signal },
     );
 
+    const syncName = (value: string) => {
+      if (this.nameInput) this.nameInput.value = value;
+      if (this.settingsNameInput) this.settingsNameInput.value = value;
+    };
+    syncName(this.save.playerName);
+    for (const input of [this.nameInput, this.settingsNameInput]) {
+      if (!input) continue;
+      input.addEventListener("keydown", (e) => e.stopPropagation(), { signal });
+      input.addEventListener(
+        "change",
+        () => syncName(this.save.setPlayerName(input.value)),
+        { signal },
+      );
+    }
     this.touch = touchOverlay(game, signal);
     this.pause.addEventListener("click", () => game.pause(), { signal });
     this.menu.addEventListener(
@@ -117,8 +136,13 @@ export class GameUI {
     this.play.addEventListener(
       "click",
       () => {
-        if (game.state === "MAIN_MENU")
+        if (game.state === "MAIN_MENU") {
+          const saved = this.save.setPlayerName(
+            this.nameInput?.value || this.save.playerName,
+          );
+          syncName(saved);
           game.restart(morningRush, game.selectedKeys);
+        }
         else if (game.state === "DEAD") game.retry();
         else if (game.state === "LEVEL_COMPLETE") game.restart();
         else game.resume();
@@ -227,6 +251,7 @@ export class GameUI {
           : state === "PAUSED"
             ? "Paused"
             : "Spilled!";
+      if (this.nameRow) this.nameRow.hidden = !menu;
       for (const selector of ["#options", "section", "#tip"])
         document.querySelector<HTMLElement>(selector)!.hidden = !menu;
       this.results.show(

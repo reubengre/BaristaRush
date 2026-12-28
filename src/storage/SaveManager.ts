@@ -1,3 +1,4 @@
+import { cleanName } from "../leaderboard/LeaderboardTypes";
 import { validReplay } from "../replay/ReplayCodec";
 import type { ReplayData } from "../replay/ReplayTypes";
 import { seals, type Seal, type BossId } from "../entities/Boss";
@@ -34,6 +35,7 @@ interface Save {
   revealSeen: boolean;
   records: Record<string, StageRecord>;
   activeKeystones: Keystone[];
+  playerName: string;
   lastSelectedStageId: string;
 }
 const key = "barista:campaign:v1";
@@ -53,6 +55,7 @@ function normalize(
     revealSeen: false,
     records: {},
     activeKeystones: [],
+    playerName: "",
     lastSelectedStageId: "morning-rush-01",
   };
   if (raw?.schemaVersion === 2) {
@@ -72,6 +75,8 @@ function normalize(
         Array.isArray(raw.seenCutscenes) && raw.seenCutscenes.includes(id),
     );
   } else if (raw?.schemaVersion !== 1) raw = {};
+  if (typeof raw.playerName === "string")
+    data.playerName = cleanName(raw.playerName);
   if (raw.lastSelectedStageId && StageRegistry.has(raw.lastSelectedStageId))
     data.lastSelectedStageId = raw.lastSelectedStageId;
   data.activeKeystones = keystones
@@ -144,6 +149,17 @@ export class SaveManager {
     }
     this.data = normalize(raw);
     if (raw?.schemaVersion === 1) this.write();
+  }
+  get playerName() {
+    return this.data.playerName;
+  }
+  get displayName() {
+    return this.data.playerName || "Barista";
+  }
+  setPlayerName(name: string) {
+    this.data.playerName = cleanName(name) || "Barista";
+    this.write();
+    return this.data.playerName;
   }
   get revealSeen() {
     return this.data.revealSeen;
