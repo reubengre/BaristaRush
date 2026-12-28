@@ -1,6 +1,6 @@
 const PREFIX="barista:"+self.registration.scope+":";
- const CACHE=PREFIX+"b1bd32e4665fba722112";
- const ASSETS=["./assets/atlas-X3yZVKFf.png","./assets/docks-DjNKMovG.png","./assets/index-Ciz-s3r2.css","./assets/index-CqSn8C-x.js","./assets/maps-B8c1BH7O.png","./assets/market-Cn9h9HzT.png","./assets/roastery-QQLMPaX1.png","./assets/spire-CClHZyjF.png","./assets/street-CHJUvYO4.png","./assets/three-core-PUkaWqoN.js","./assets/three-webgl-C_tz2Sid.js","./icon-192.png","./icon-512.png","./index.html","./manifest.webmanifest"];
+ const CACHE=PREFIX+"9d359217b1ae46e18dee";
+ const ASSETS=["./assets/atlas-X3yZVKFf.png","./assets/docks-DjNKMovG.png","./assets/index-BNOp-vUx.js","./assets/index-nb0o_25c.css","./assets/maps-B8c1BH7O.png","./assets/market-Cn9h9HzT.png","./assets/roastery-QQLMPaX1.png","./assets/spire-CClHZyjF.png","./assets/street-CHJUvYO4.png","./assets/three-core-PUkaWqoN.js","./assets/three-webgl-C_tz2Sid.js","./icon-192.png","./icon-512.png","./index.html","./manifest.webmanifest"];
 // CACHE and ASSETS are supplied by the release build. Keep the previous
 // worker active until its last window closes, including during a live run.
 const urls = new Set(
