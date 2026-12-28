@@ -3,138 +3,190 @@ import { arenas } from "../src/campaign/CampaignGraph";
 import { World, Player } from "../src/simulation/World";
 import { Boss } from "../src/entities/Boss";
 import { stepBoss } from "../src/systems/BossSystem";
-import { above } from "../src/simulation/Collision";
-import { physics } from "../src/config/physics";
 
 for (const level of Object.values(arenas)) {
   const spec = level.boss!;
-  it(spec.name + " has safe spawn, side walls and accessible springs", () => {
-    const [floor, left, right] = level.platforms;
-    expect(above(level.spawn, floor)).toBe(true);
-    expect(floor.y + floor.h).toBe(level.spawn.y);
-    expect(left.x + left.w).toBe(0);
-    expect(right.x).toBe(14);
-    expect(Math.min(left.h, right.h)).toBeGreaterThan(9);
-    const blocks = [
-      ...level.platforms,
-      ...level.awnings,
-      ...level.roofs,
-      ...level.powerUps,
-      level.goal,
-    ];
-    expect(new Set(blocks.map((r) => r.id)).size).toBe(blocks.length);
-    for (const r of [...level.awnings, ...level.roofs]) {
-      expect(r.x).toBeGreaterThanOrEqual(0);
-      expect(r.x + r.w).toBeLessThanOrEqual(right.x);
-      expect(r.y + r.h).toBeLessThan(
-        physics.jump ** 2 / (2 * physics.rise) - 0.1,
-      );
-    }
-  });
-  it(spec.name + " repeats the complete pattern with full warnings", () => {
-    function trace() {
-      const b = new Boss(spec),
-        p = new Player({ x: 7, y: 10 }),
-        frames = [];
-      for (const attack of spec.pattern) {
-        expect(b.attack).toBe(attack);
-        for (let t = 0; t < b.warning; t++) {
-          expect(b.mode).toBe("warning");
-          stepBoss(b, p);
-        }
-        while (b.mode === "attack") {
-          stepBoss(b, p);
-          frames.push([b.body.x, b.body.y, ...b.hazards]);
-        }
-        expect(b.mode).toBe("open");
-        while (b.mode === "open") stepBoss(b, p);
-      }
-      return frames;
-    }
-    expect(trace()).toEqual(trace());
-  });
-  it(spec.name + " can be cleared with movement inputs alone", () => {
+  it(spec.id + " can be defeated with inputs alone", () => {
     const w = new World(level),
       b = w.boss!,
       p = w.player;
     const phases = new Set<number>();
-    for (let tick = 0; tick < 4000; tick++) {
+    const id = spec.id;
+    for (let tick = 0; tick < 5000; tick++) {
       phases.add(b.phase);
-      const x = p.position.x;
-      const target =
-        b.mode === "open"
-          ? b.body.x + 1
-          : b.attack === "slam" && b.mode !== "stunned"
-            ? b.mode === "attack" && b.ticks > 40
-              ? 7 - b.direction * 4
-              : 7 + b.direction * 2
-            : b.attack === "drop" && b.mode === "attack"
-              ? b.target > 7
-                ? 5
-                : 9
-              : 7;
-      const move =
-        Math.abs(target - x - p.velocity.x * 0.06) < 0.11
-          ? 0
-          : Math.sign(target - x - p.velocity.x * 0.06);
-      const jump =
-        p.grounded &&
-        ((b.mode === "open" &&
-          Math.abs(target - x) < (b.attack === "slam" ? 2.8 : 3.6)) ||
-          (b.mode === "attack" &&
-            b.ticks === (b.attack === "wave" ? 2 : 7) &&
-            !["slam", "cup", "drop"].includes(b.attack)));
-      const spin = jump && b.attack === "slam";
+      const x = p.position.x,
+        y = p.position.y,
+        open = b.mode === "open",
+        att = b.mode === "attack";
+      let target = open ? b.body.x + 1 : 7,
+        jump = false,
+        spin = false,
+        stomp = false;
+      if (id === "siren") {
+        spin = open && p.grounded && x > 7.35;
+        jump = att && b.attack === "sweep" && b.ticks === 9;
+      } else if (id === "express") {
+        jump =
+          (att && (b.ticks === 67 || (b.attack === "jets" && b.ticks === 7))) ||
+          (open && p.grounded);
+        if (b.attack === "valves" && att && b.ticks < 65) target = 9;
+        spin =
+          open &&
+          !p.grounded &&
+          !p.dashed &&
+          y > 1.8 &&
+          Math.abs(target - x) < 3.25;
+        stomp = open && p.dashed && Math.abs(target - x) < 0.65;
+      } else if (id === "crate") {
+        target = open && p.spring && (y > 4.8 || p.dashed) ? 7 : 0.7;
+        jump = p.grounded && x < 3.3;
+        spin = open && p.spring && !p.dashed && x > 3.8 && y > 4.8;
+      } else {
+        target = open
+          ? 7
+          : b.attack === "mirror" && b.fromLeft
+            ? b.target < 3.8
+              ? 4.85
+              : 2.35
+            : 4;
+        jump = p.grounded && (y < 1 || open);
+      }
+      const dx = target - x - p.velocity.x * 0.06;
       const result = w.step({
-        move,
-        jump: jump && !spin,
+        move: Math.abs(dx) < 0.1 ? 0 : Math.sign(dx),
+        jump,
         held: true,
         spin,
-        stomp: false,
-        sprint: b.attack === "slam" && b.mode === "attack",
+        stomp,
+        sprint: true,
       });
-      if (result) {
-        expect(result, JSON.stringify({ tick, b, p })).toBe("LEVEL_COMPLETE");
-        break;
-      }
+      if (result) break;
     }
-    expect(b.hp).toBe(0);
-    expect(phases.size).toBe(spec.id === "joel" ? 3 : 2);
+    expect(b.hp, JSON.stringify({ tick: w.tick, b, p })).toBe(0);
+    expect(phases.size).toBe(id === "joel" ? 3 : 2);
   });
 }
-it.each(["Falling", "SpinJump", "ButtStomp"] as const)(
-  "only accepts %s on an exposed hatch",
-  (movement) => {
-    const b = new Boss(arenas.express.boss!);
-    function land() {
-      const p = new Player({ x: 11, y: 1.6 });
-      p.movement = movement;
-      p.velocity.y = -10;
-      p.position.y = 1.4;
-      stepBoss(b, p);
-      return p;
+it.each(Object.values(arenas))(
+  "repeats $id with complete warning windows",
+  (l) => {
+    function run() {
+      const b = new Boss(l.boss!),
+        p = new Player({ x: 4, y: 12 });
+      const trace = [];
+      for (const phase of b.spec.id === "joel" ? [1, 2, 3] : [1, 2]) {
+        b.phase = phase;
+        b.index = 0;
+        for (const attack of b.pattern) {
+          expect(b.attack).toBe(attack);
+          expect(b.warning).toBeGreaterThanOrEqual(36);
+          expect(b.warning).toBeLessThanOrEqual(48);
+          if (attack === "crash") expect(b.warning).toBe(36);
+          for (let n = 0; n < b.warning; n++) {
+            expect(b.mode).toBe("warning");
+            expect(b.hazards).toHaveLength(0);
+            stepBoss(b, p);
+          }
+          expect(b.mode).toBe("attack");
+          while (b.mode === "attack") {
+            stepBoss(b, p);
+            trace.push([b.attack, b.body.x, b.body.y, ...b.hazards]);
+          }
+          while (b.mode === "open") stepBoss(b, p);
+        }
+      }
+      return trace;
     }
-    expect(land().movement).toBe("Dead");
-    expect(b.hp).toBe(3);
-    b.mode = "open";
-    expect(land().velocity.y).toBeGreaterThan(0);
-    expect(land().movement).not.toBe("Dead");
-    expect(b.hp).toBe(2);
+    expect(run()).toEqual(run());
   },
 );
-it("absorbs side and steam damage with cream first", () => {
-  for (const steam of [true, false]) {
-    const b = new Boss(arenas.crate.boss!);
-    const p = new Player({ x: steam ? 7 : 10, y: 0 });
-    p.tier = 3;
-    if (steam) {
-      b.mode = "attack";
-      b.ticks = 19;
+it("needs the correct move on an open hatch, never on a guarded one", () => {
+  for (const [id, hp] of [
+    ["siren", 3],
+    ["express", 4],
+    ["crate", 5],
+    ["joel", 6],
+  ] as const) {
+    const b = new Boss(arenas[id].boss!);
+    expect(b.hp).toBe(hp);
+    if (id === "crate") b.phase = 2;
+    const land = (correct: boolean) => {
+      const p = new Player({ x: b.body.x + 1, y: b.body.h + 0.1 });
+      p.position.y -= 0.2;
+      p.velocity.y = -12;
+      p.movement = id === "siren" && correct ? "SpinJump" : "ButtStomp";
+      p.spring = p.dashed = correct;
+      stepBoss(b, p);
+      return p;
+    };
+    expect(land(true).movement).toBe("Dead");
+    expect(b.hp).toBe(hp);
+    b.mode = "open";
+    if (id === "siren") b.body.h = 1.56;
+    if (id !== "joel") {
+      land(false);
+      expect(b.hp).toBe(hp);
     }
-    stepBoss(b, p);
-    expect(p.tier).toBe(1);
-    expect(p.immunity).toBeGreaterThan(0);
-    p.immunity = 0;
-    expect(stepBoss(b, p)).toBe("DEAD");
+    expect(land(true).velocity.y).toBeGreaterThan(0);
+    expect(b.hp).toBe(hp - 1);
   }
 });
+it("supplies three temporary stairs and removes them at the crane shift", () => {
+  const b = new Boss(arenas.crate.boss!),
+    p = new Player({ x: 7, y: 9 });
+  while (b.mode !== "open") stepBoss(b, p);
+  expect(b.crates.map((c) => c.x)).toEqual([1.7, 3.3, 4.9]);
+  b.hp = 3;
+  p.previous.y = 4;
+  p.position.y = 3.6;
+  p.velocity.y = -8;
+  stepBoss(b, p);
+  expect(b.phase).toBe(2);
+  expect(b.crates).toEqual([]);
+});
+it("has a complete cathedral deck and a four-beat crash sequence", () => {
+  const w = new World(arenas.joel),
+    l = w.level;
+  expect(
+    [l.vents, l.seals, l.awnings, l.brass, l.roofs, l.pads].map(
+      (xs) => xs?.length,
+    ),
+  ).toEqual([3, 2, 2, 2, 3, 4]);
+  const b = w.boss!;
+  b.phase = 3;
+  expect(b.pattern).toEqual(["mirror", "mirror", "mirror", "mirror", "crash"]);
+});
+it.each(Object.values(arenas))(
+  "keeps $id inside solid walls with safe spawn and accessible springs",
+  (l) => {
+    const [floor, left, right] = l.platforms;
+    expect(floor.y + floor.h).toBe(l.spawn.y);
+    expect(left.x + left.w).toBe(0);
+    expect(right.x).toBe(14);
+    expect(Math.min(left.h, right.h)).toBeGreaterThan(9);
+    const blocks = [
+      ...l.platforms,
+      ...l.awnings,
+      ...l.roofs,
+      ...l.powerUps,
+      ...(l.pads ?? []),
+      ...(l.seals ?? []),
+      ...(l.vents ?? []),
+      ...(l.brass ?? []),
+      l.goal,
+    ];
+    expect(new Set(blocks.map((r) => r.id)).size).toBe(blocks.length);
+    expect(
+      l.awnings.every((a) => a.y + a.h < 2 && a.x >= 0 && a.x + a.w <= 14),
+    ).toBe(true);
+    const world = new World(l);
+    world.step({
+      move: 0,
+      held: false,
+      jump: false,
+      spin: false,
+      stomp: false,
+      sprint: false,
+    });
+    expect(world.player.tier).toBe(3);
+  },
+);

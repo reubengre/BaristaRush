@@ -27,6 +27,7 @@ export function observe(w: World, emit: (event: Cue) => void) {
   const { player: p, entities: e, boss: b, level: l } = w;
   const { movement, grounded, immunity } = p;
   const { beans, cups, checkpoint, stomps, removed } = e;
+  const blocks = e.solids.length;
   const count = removed.size,
     grate = l.grate && removed.has(l.grate.id);
   const hp = b?.hp,
@@ -56,6 +57,7 @@ export function observe(w: World, emit: (event: Cue) => void) {
       )
         emit("smash");
     }
+    if (e.solids.length < blocks) emit("smash");
     if (l.grate && !grate && removed.has(l.grate.id)) emit("smash");
     for (const [id, t] of e.compressed)
       if (t === w.rules.physics.compression)

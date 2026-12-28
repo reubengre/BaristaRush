@@ -1,7 +1,7 @@
 import { arena } from "./bossArenaBuilder";
 export const finalBossJoel = arena(4, {
   id: "joel",
-  name: "Joel • Overdrive",
+  name: "???",
   hp: 6,
-  pattern: ["charge", "wave", "drop"],
+  pattern: ["clap", "stars"],
 });

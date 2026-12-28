@@ -178,7 +178,7 @@ body .story {
   margin-bottom: calc(5vh + var(--safe-bottom));
   width: min(780px, calc(96vw - 2 * var(--safe-x)));
 }
-body:has(.story[open], .credits[open]) :is(nav, #pause, .bossbar) {
+body:has(.story[open], .credits[open]) :is(nav, #pause) {
   visibility: hidden;
 }
 @media (max-height: 510px) and (orientation: landscape) {

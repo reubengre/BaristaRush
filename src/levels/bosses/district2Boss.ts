@@ -1,7 +1,7 @@
 import { arena } from "./bossArenaBuilder";
 export const district2Boss = arena(2, {
-  id: "crate",
-  name: "Crate-Bot 9000",
+  id: "express",
+  name: "Express",
   hp: 4,
-  pattern: ["steam", "drop"],
+  pattern: ["jets", "valves"],
 });

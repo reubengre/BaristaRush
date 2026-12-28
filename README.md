@@ -22,6 +22,8 @@ Use Node.js 24 and npm. From this directory run `npm ci`, then `npm run dev`. Op
 | Jump | Space, Z or W. Release early for a shorter jump |
 | Drop through a ledge | Hold S or ↓ and press Jump |
 | Spin Jump | X or C |
+| Cold Brew Dash | Tap Spin in midair from District 2 onward |
+| Wall-jump | Lean into brass while falling, then press Jump from District 3 onward |
 | Butt-Stomp | S or down arrow in the air |
 | Restart | R |
 | Pause or resume | Escape |
@@ -51,12 +53,12 @@ Click or tap a district tab and select a numbered node. Left and right arrows cy
 
 | District | 1 | 2 | 3 | 4 · Secret | 5 |
 |---|---|---|---|---|---|
-| Morning Market | Morning Rush | Pastry Alley | Patio Promenade | Cloud Bar | Espresso Square |
-| Roastery District | Loading Dock | Bean Silos | Pressure Line | Steam Vault | Copper Crown |
-| Cold Brew Docks | Tide Market | Dry Dock | Foghorn Quay | Undertow | Midnight Ferry |
-| Reserve Spire | Brass Ascent | Sunset Turbines | Emerald Span | Overdrive Vault | Reserve Summit |
+| Espresso Quarter | Morning Rush | Pastry Alley | Cloud Bar | Patio Promenade | Espresso Square |
+| The Copper Roastery | Bean Silos | Loading Dock | Pressure Line | Steam Vault | Copper Crown |
+| Foghorn Harbor | Foghorn Quay | Tide Market | Midnight Ferry | Undertow | Drydock |
+| Summit Turbines | Brass Ascent | Emerald Span | Sunset Turbines | Overdrive Vault | Reserve Summit |
 
-Follow the bell exits through stages 1, 2, 3 and 5. Stage 5 opens the next district. In 1-1, 2-2, 3-2 or 4-2, look for a brass bean set into the masonry. Press Down when the prompt appears to reveal the district's fourth stage. Its bell also unlocks stage 5. A secret clear leaves the source's standard exit available. Gold lines mark secret paths, dashed lines indicate unmet requirements and solid lines indicate completed links.
+District names appear on first entry. Follow the bell exits through stages 1, 2, 3 and 5. Clear stage 5 to challenge the district boss. In 1-1, 2-1, 2-2, 3-1, 3-2, 4-2 or 4-3, look for a brass bean set into the masonry. Press Down when the prompt appears to reveal the district's fourth stage. Its bell also unlocks stage 5. A secret clear leaves the source's standard exit available. Gold lines mark secret paths, dashed lines indicate unmet requirements and solid lines indicate completed links.
 
 ## Keystones and saves
 
@@ -73,11 +75,12 @@ See [architecture](docs/architecture.md), [testing](docs/testing.md), [art direc
 
 ## Phase 4 · The Triple-Sealed Gate
 
-Choose **District Map** to meet Shon. Press Enter or Space, click or tap to finish a line, then advance. Escape or Skip ends a scene. Finished and skipped introductions stay dismissed on this browser. The existing campaign save upgrades automatically.
+The opening plays on first launch. Press Enter or Space, click or tap to finish a line, then advance. Escape or Skip ends a scene. The map’s **Replay story** toggle repeats scenes on launch for the current session. Launch 1-1 with replay on to revisit the opening.
 
-Each of the first three districts opens a boss fight as soon as you reach it. Use the gate buttons above the routes in any order. Dodge the orange warnings, then land on the green hatch. After the Siren slams, use Spin Jump or a heavy dive. A diamond in the boss bar indicates cream protection. Decaf Hazard removes it. Losing or restarting resets the encounter.
-
-Break three unique seals to enter the tower. Win there to earn the Champion crown, see credits and review your collection. Replaying the finale lets you see the ending again.
+- **Siren** guards District 1. Jump the sweep and Spin Jump onto the overheated lid. Cream absorbs one hit. Double Espresso grants eight seconds of speed and immunity.
+- **Express** guards District 2. Dash over the stalled boiler and dive onto its open hatch with Down. Cold Brew Dash also breaks cracked crates. Jump or bounce to recharge.
+- **Crate-Bot** guards District 3. Climb the cargo, then use a dock tarp and air dash when the crates break. Caramel Macchiato Bounce boosts awning and dive rebounds.
+- **The Final Vault** requires all three victories and a clear of 4-5. Gold pads grant six seconds of Golden Reserve Overdrive, including a shield, longer dash and higher bounce. Watch the mirror beats and the crash ring. Win to earn the Champion Crown and roll credits.
 
 ## Phase 5 · Ghost races and ranked boards
 
@@ -89,7 +92,7 @@ Online Top 5 and voluntary **Submit run** use a separately configured [Cloudflar
 
 Open **Settings** on the landing screen or while paused. Music and effects have independent volume controls. Master mute preserves both levels. The first key or tap starts Web Audio. Pausing lowers the music and hiding the tab suspends audio. The kiosk, districts, arenas and ending use original synthesized loops with no audio downloads.
 
-Reduced motion follows your device preference on first use and suppresses camera shake, impact animation and flashing. Screen shake can also be disabled separately. Touch controls support 25–100% opacity. Fullscreen depends on browser support. Preferences use a separate local key, `barista:settings`. Old saves and ranked ghosts still use the Phase 5 ruleset.
+Reduced motion follows your device preference on first use and suppresses camera shake, impact animation and flashing. Screen shake can also be disabled separately. Touch controls support 25–100% opacity. Fullscreen depends on browser support. Preferences use a separate local key, `barista:settings`. Local ghosts retain their original movement rules through br-5.5. New runs use br-6.0.
 
 ### Install and update
 

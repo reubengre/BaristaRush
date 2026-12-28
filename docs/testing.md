@@ -46,8 +46,8 @@ Run the three npm checks above. bossSystem.test.ts compares deterministic attack
 
 1. Use a separate browser profile with a Phase 3 save. Compare stage records, collected items and Keystones before and after opening District Map and reloading.
 2. Test both steps of Enter, Space, click and tap. Skip with Escape and the button. Check that the debug tick freezes and held keys do not start a jump when the box closes.
-3. Check each district unlock. Win in reverse order. Reload after each seal and check that repeat victories leave the count unchanged. Verify Joel is locked until 3/3.
-4. Dodge charge and mug arcs, ride out steam on the pallets, avoid marked drops and time the Siren's three landings. Try a spin counter after the slam. Check cream absorption, Decaf Hazard, retry and pause on each device.
+3. Verify every fifth bell unlocks its fight and each of the first three wins opens one district. Reload after each seal. The vault stays locked through 3/3 until 4-5 clears.
+4. Check the spin, dash and dive, and tarp counters. Test the 4 HP dialogue, check four mirror beats and the crash ring, then retry with story replay toggled.
 5. Confirm three final phases, reveal, resolution, stats and credits. Check both return buttons on separate clears and confirm the crown persists. Check HUD and touch targets in landscape and narrow portrait.
 
 ## Phase 5 checks

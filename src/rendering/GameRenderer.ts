@@ -2,6 +2,7 @@ import { districtEnemy } from "./DistrictEnemies";
 import { Feel } from "./Feel";
 import type { Preferences } from "../storage/Preferences";
 import { poseOf, drawGhost } from "./GhostRenderer";
+import { cathedral, furniture } from "./Cathedral";
 import { drawBoss } from "./BossScene";
 import { districts, type District } from "../campaign/Districts";
 import { districtArt } from "./DistrictScene";
@@ -228,7 +229,7 @@ export class GameRenderer {
     layer("shops", this.shops, 0.46, ground - 37 - (y + ground) * 0.48, -8);
     layer("fence", this.fence, 0.78, ground - 19 - (y + ground) * 0.78, -7);
   }
-  draw({ world, alpha, state, ghosts }: Game, ms: number) {
+  draw({ world, alpha, state, ghosts, revealed }: Game, ms: number) {
     this.feel.advance(world, state === "PAUSED" ? 0 : ms);
     if (state === "OVERWORLD") return;
     this.used = 0;
@@ -251,7 +252,14 @@ export class GameRenderer {
         this.camera.top * (innerHeight <= 510 ? 0.22 : 0.16),
       );
     } else this.camera.follow(x, y, menu, detailed);
-    if (detailed) this.approach(x, y, menu, menu ? undefined : district);
+    if (world.boss?.spec.id === "joel")
+      cathedral(
+        this.sprite.bind(this),
+        x,
+        this.feel.reduced ? 0 : tick,
+        world.boss.phase,
+      );
+    else if (detailed) this.approach(x, y, menu, menu ? undefined : district);
     else this.backdrop();
     const visible = (b: { x: number; w: number }) =>
       unit * (b.x + b.w) >= this.camera.position.x - 24 &&
@@ -260,7 +268,11 @@ export class GameRenderer {
     const walls = this.arena ? arenaSkirts(this.camera.right) : [];
     for (const blocks of [l.platforms, l.roofs, walls])
       for (const b of blocks) {
-        if (!visible(b)) continue;
+        if (
+          !visible(b) ||
+          ("id" in b && typeof b.id === "string" && e.removed.has(b.id))
+        )
+          continue;
         const w = Math.round(b.w * unit),
           h = Math.round(b.h * unit),
           roof =
@@ -469,8 +481,15 @@ export class GameRenderer {
           4,
         );
       }
+    furniture(world, this.sprite.bind(this), this.feel.reduced ? 0 : tick);
     if (world.boss)
-      drawBoss(world.boss, tick, this.sprite.bind(this), this.feel.reduced);
+      drawBoss(
+        world.boss,
+        tick,
+        this.sprite.bind(this),
+        this.feel.reduced,
+        revealed,
+      );
     for (const [kind, ghost] of ghosts) {
       const runner = ghost.world.player;
       drawGhost(

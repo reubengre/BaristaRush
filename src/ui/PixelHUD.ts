@@ -162,6 +162,20 @@ export class PixelHUD {
       a.box(left + 9, 80, 9, 2, brass);
       if (earned) a.box(left + 10, 70, 2, 5, ivory);
     }
+    if (e.cold)
+      outlined(
+        a,
+        195,
+        68,
+        p.overdrive
+          ? "GOLD " + Math.ceil(p.overdrive / 60)
+          : p.wall
+            ? "JUMP"
+            : p.dashed
+              ? "DASH -"
+              : "DASH +",
+        p.overdrive ? gold : "#81ffea",
+      );
     if (p.espresso) {
       outlined(a, 203, 23, "RUSH", gold);
       a.frame(201, 41, 54, 7, cocoa);

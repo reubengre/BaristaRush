@@ -5,7 +5,7 @@ import { Entities } from "../systems/EntitySystem";
 import { physics as c, dt } from "../config/physics";
 import type { InputFrame } from "../input/InputManager";
 import type { LevelDefinition, Point, Rect } from "../levels/LevelDefinition";
-import { above, collide } from "./Collision";
+import { above, collide, crosses } from "./Collision";
 type Movement =
   "Grounded" | "Jumping" | "Falling" | "SpinJump" | "ButtStomp" | "Dead";
 export class Player {
@@ -15,6 +15,14 @@ export class Player {
   facing: 1 | -1 = 1;
   tier: 1 | 2 | 3 = 1;
   espresso = 0;
+  dash = 0;
+  dashed = false;
+  spring = false;
+  overdrive = 0;
+  reserveShield = false;
+  wall = 0;
+  wallSide = 0;
+
   immunity = 0;
   grounded = true;
   movement: Movement = "Grounded";
@@ -30,6 +38,8 @@ export class Player {
   }
 }
 function launch(p: Player) {
+  p.dashed = p.spring = false;
+  p.wall = 0;
   p.movement = p.spinBuffered ? "SpinJump" : "Jumping";
   p.velocity.y = p.spinBuffered ? c.spin : c.jump;
   p.grounded = false;
@@ -40,7 +50,39 @@ function move(p: Player, i: InputFrame, entities: Entities) {
   const c = entities.rules.physics;
   const v = p.velocity;
   p.previous = { ...p.position };
-  const { platforms, roofs } = entities.level;
+  const { roofs } = entities.level;
+  const platforms = entities.solids;
+  if (p.grounded) {
+    p.wall = p.wallSide = 0;
+    p.dashed = p.spring = false;
+  }
+  if (p.dash && !--p.dash) v.x = p.facing * 4;
+  if (p.wall > 0) {
+    if (i.jump) {
+      v.x = -p.wallSide * 8;
+      p.spinBuffered = false;
+      launch(p);
+      p.cut = true;
+    } else if (!i.stomp && !i.spin && i.move === p.wallSide) {
+      p.wall--;
+      v.x = v.y = 0;
+      return;
+    } else p.wall = 0;
+  }
+  if (
+    entities.cold &&
+    !p.grounded &&
+    !p.dashed &&
+    i.spin &&
+    !i.stomp &&
+    p.movement !== "ButtStomp"
+  ) {
+    p.dash = p.overdrive ? 14 : 9;
+    p.dashed = true;
+    p.buffer = p.coyote = 0;
+    if (i.move) p.facing = i.move > 0 ? 1 : -1;
+  }
+
   const supports = (b: Rect) =>
     Math.abs(b.y + b.h - p.position.y) < 1e-6 && above(p.position, b);
   const dropping =
@@ -57,11 +99,19 @@ function move(p: Player, i: InputFrame, entities: Entities) {
     v.y = -3;
   }
   if (!dropping && i.stomp && !p.grounded && p.movement !== "ButtStomp") {
+    p.dash = 0;
     p.movement = "ButtStomp";
     p.delay = c.delay;
     p.coyote = p.buffer = 0;
   }
-  if (p.movement === "ButtStomp") {
+  if (p.dash) {
+    v.x = 16 * p.facing;
+    v.y = 0;
+    p.cut = true;
+    const next = { x: p.position.x + v.x * dt, y: p.position.y };
+    for (const b of platforms)
+      if (b.cracked && crosses(p.position, next, b)) entities.smash(b);
+  } else if (p.movement === "ButtStomp") {
     v.x = 0;
     v.y = p.delay > 0 ? 0 : -c.stomp;
     if (p.delay) p.delay--;
@@ -91,10 +141,35 @@ function move(p: Player, i: InputFrame, entities: Entities) {
   p.grounded = collide(
     p.position,
     v,
-    dropping
-      ? platforms.filter((b) => !b.dropThrough || !supports(b))
-      : platforms,
+    p.dash
+      ? entities.solids
+      : dropping
+        ? platforms.filter((b) => !b.dropThrough || !supports(b))
+        : platforms,
   );
+  if (
+    !p.grounded &&
+    entities.caramel &&
+    i.move &&
+    !p.dash &&
+    v.y < 0 &&
+    p.movement !== "ButtStomp" &&
+    p.wallSide !== i.move
+  ) {
+    for (const b of entities.level.brass ?? []) {
+      const edge = i.move > 0 ? b.x - c.width / 2 : b.x + b.w + c.width / 2;
+      if (
+        Math.abs(p.position.x - edge) < 1e-5 &&
+        p.position.y < b.y + b.h &&
+        p.position.y + c.height > b.y
+      ) {
+        p.wallSide = i.move;
+        p.wall = 18;
+        v.y = 0;
+        break;
+      }
+    }
+  }
   entities.land(p, i.held, dropping ? p.previous.y : undefined);
   if (p.grounded) {
     p.movement = "Grounded";
@@ -118,6 +193,7 @@ export class World {
     readonly source: LevelDefinition,
     selected: readonly Keystone[] = [],
     spinAttack = true,
+    powers = true,
   ) {
     this.rules = rulesFor(selected);
     const { checkpoints, shields, patrol } = this.rules;
@@ -137,7 +213,7 @@ export class World {
     const level = this.level;
     if (level.boss) this.boss = new Boss(level.boss);
     this.player = new Player(level.spawn);
-    this.entities = new Entities(level, this.rules, spinAttack);
+    this.entities = new Entities(level, this.rules, spinAttack, powers);
   }
   step(input: InputFrame) {
     if (
@@ -151,6 +227,7 @@ export class World {
     const prior = p.movement;
     // Use the stance at the button edge. A stomp landing is not a Down press.
     if (input.stomp && !input.jump && !input.spin) this.entities.enterSecret(p);
+    if (this.boss) this.entities.crates = this.boss.crates;
     move(p, input, this.entities);
     if (prior !== "SpinJump" && p.movement === "SpinJump")
       p.spinStart = this.tick - 1;

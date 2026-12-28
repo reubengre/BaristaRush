@@ -1,7 +1,8 @@
 import { validReplay } from "../replay/ReplayCodec";
 import type { ReplayData } from "../replay/ReplayTypes";
 import { seals, type Seal, type BossId } from "../entities/Boss";
-import { gateOpen } from "../campaign/CampaignGraph";
+import { districts } from "../campaign/Districts";
+import { bossAvailable, gateOpen } from "../campaign/CampaignGraph";
 import { scripts, type Scene } from "../story/scripts";
 import { StageRegistry } from "../campaign/StageRegistry";
 import { keystones, type Keystone } from "../campaign/Keystones";
@@ -22,7 +23,9 @@ interface Save {
   schemaVersion: 2;
   defeatedBosses: Seal[];
   campaignComplete: boolean;
-  seenScenes: Scene[];
+  seenCutscenes: Scene[];
+  enteredDistricts: number[];
+  revealSeen: boolean;
   records: Record<string, StageRecord>;
   activeKeystones: Keystone[];
   lastSelectedStageId: string;
@@ -38,7 +41,9 @@ function normalize(
     schemaVersion: 2,
     defeatedBosses: [],
     campaignComplete: false,
-    seenScenes: [],
+    seenCutscenes: [],
+    enteredDistricts: [],
+    revealSeen: false,
     records: {},
     activeKeystones: [],
     lastSelectedStageId: "morning-rush-01",
@@ -48,10 +53,16 @@ function normalize(
       (id) =>
         Array.isArray(raw.defeatedBosses) && raw.defeatedBosses.includes(id),
     );
-    data.campaignComplete =
-      gateOpen(data.defeatedBosses) && raw.campaignComplete === true;
-    data.seenScenes = (Object.keys(scripts) as Scene[]).filter(
-      (id) => Array.isArray(raw.seenScenes) && raw.seenScenes.includes(id),
+    data.enteredDistricts = districts
+      .map((d) => d.id)
+      .filter(
+        (id) =>
+          Array.isArray(raw.enteredDistricts) &&
+          raw.enteredDistricts.includes(id),
+      );
+    data.seenCutscenes = (Object.keys(scripts) as Scene[]).filter(
+      (id) =>
+        Array.isArray(raw.seenCutscenes) && raw.seenCutscenes.includes(id),
     );
   } else if (raw?.schemaVersion !== 1) raw = {};
   if (raw.lastSelectedStageId && StageRegistry.has(raw.lastSelectedStageId))
@@ -82,6 +93,11 @@ function normalize(
         .map((b) => b.id),
     };
   }
+  data.revealSeen = data.seenCutscenes.includes("finale_reveal");
+  data.campaignComplete =
+    raw.campaignComplete === true &&
+    gateOpen(data.defeatedBosses, data.records) &&
+    data.revealSeen;
   return data;
 }
 export class SaveManager {
@@ -97,13 +113,33 @@ export class SaveManager {
     this.data = normalize(raw);
     if (raw?.schemaVersion === 1) this.write();
   }
+  get revealSeen() {
+    return this.data.revealSeen;
+  }
+  get seenCutscenes() {
+    return this.data.seenCutscenes;
+  }
+  districtName(id: number) {
+    return this.data.enteredDistricts.includes(id)
+      ? districts[id - 1].name
+      : "District " + id;
+  }
+  enter(id: number) {
+    if (!this.data.enteredDistricts.includes(id)) {
+      this.data.enteredDistricts.push(id);
+      this.write();
+    }
+  }
   see(id: Scene) {
-    if (!this.data.seenScenes.includes(id)) this.data.seenScenes.push(id);
+    if (id === "finale_reveal") this.data.revealSeen = true;
+    if (this.data.seenCutscenes.includes(id)) return;
+    this.data.seenCutscenes.push(id);
     this.write();
   }
   defeat(id: BossId) {
+    if (!bossAvailable(id, this.data.records, this.data.defeatedBosses)) return;
     if (id === "joel") {
-      if (!gateOpen(this.data.defeatedBosses)) return;
+      if (!this.revealSeen) return;
       this.data.campaignComplete = true;
     } else if (!this.data.defeatedBosses.includes(id))
       this.data.defeatedBosses.push(id);

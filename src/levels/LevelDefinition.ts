@@ -13,6 +13,10 @@ export type PowerUp = Rect & {
   kind: "double_espresso" | "whipped_cream_shield";
 };
 export interface LevelDefinition {
+  brass?: Rect[];
+  seals?: Rect[];
+  vents?: Rect[];
+  pads?: (Rect & { kind: "gold" | "dash" })[];
   boss?: import("../entities/Boss").BossSpec;
   theme?: Theme;
   totalBeans?: number;
@@ -21,7 +25,7 @@ export interface LevelDefinition {
   version: number;
   spawn: Point;
   deathY: number;
-  platforms: (Rect & { dropThrough?: boolean })[];
+  platforms: (Rect & { dropThrough?: boolean; cracked?: boolean })[];
   goal: Rect;
   acts: { act: Act; name: string; x: number }[];
   roofs: Rect[];

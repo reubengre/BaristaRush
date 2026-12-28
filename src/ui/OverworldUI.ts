@@ -37,11 +37,18 @@ export class OverworldUI {
     this.root.addEventListener(
       "click",
       (event) => {
-        if (this.game.state !== "OVERWORLD") return;
+        if (this.game.overlay || this.game.state !== "OVERWORLD") return;
         const target = (event.target as Element).closest("button");
         if (!target) return;
         const { select, action } = target.dataset;
-        const boss = target.dataset.boss as BossId | undefined;
+        const boss = (
+          target.dataset.boss === "vault" ? "joel" : target.dataset.boss
+        ) as BossId | undefined;
+        if (action === "replay") {
+          this.dialogue.replay = !this.dialogue.replay;
+          this.draw();
+          return;
+        }
         if (
           boss &&
           Object.hasOwn(arenas, boss) &&
@@ -49,7 +56,7 @@ export class OverworldUI {
         ) {
           game.restart(arenas[boss], save.data.activeKeystones);
           reset();
-          this.dialogue.play(boss);
+
           return;
         }
         if (select) {
@@ -63,7 +70,11 @@ export class OverworldUI {
         if (action === "keys") this.openKeys();
         if (action === "launch") {
           const node = stage(save.data.lastSelectedStageId);
-          if (stateOf(node, save.data.records) === "locked") return;
+          if (
+            stateOf(node, save.data.records, save.data.defeatedBosses) ===
+            "locked"
+          )
+            return;
           game.restart(StageRegistry.get(node.id)!, save.data.activeKeystones);
           reset();
         }
@@ -131,11 +142,11 @@ export class OverworldUI {
     this.drawer.showModal();
   }
   private route(node: StageNode) {
-    const source = graph.find((n) => n.secretUnlockTarget === node.id);
+    const sources = graph.filter((n) => n.secretUnlockTarget === node.id);
     const { records } = this.save.data;
-    return [...node.requires.map(stage), ...(source ? [source] : [])]
+    return [...node.requires.map(stage), ...sources]
       .map((parent) => {
-        const secret = source === parent;
+        const secret = sources.includes(parent);
         const found = secret
           ? records[parent.id].secretCleared
           : records[parent.id].standardCleared;
@@ -147,24 +158,29 @@ export class OverworldUI {
     const records = this.save.data.records,
       r = records[n.id],
       l = StageRegistry.get(n.id)!;
-    const source = graph.find((s) => s.secretUnlockTarget === n.id);
-    const locked = stateOf(n, records) === "locked";
+    const sources = graph.filter((s) => s.secretUnlockTarget === n.id);
+    const locked =
+      stateOf(n, records, this.save.data.defeatedBosses) === "locked";
     const hint = locked
-      ? source
-        ? "Find the secret exit in " + source.stageNumber
-        : "Clear " + n.requires.map((id) => stage(id).stageNumber).join(" or ")
+      ? n.stageNumber.endsWith("-1")
+        ? "Defeat Boss " + (n.districtId - 1)
+        : sources.length
+          ? "Find the secret exit in " +
+            sources.map((s) => s.stageNumber).join(" or ")
+          : "Clear " +
+            n.requires.map((id) => stage(id).stageNumber).join(" or ")
       : l.secretExit
         ? "Find the brass seal and press Down for " +
           stage(n.secretUnlockTarget!).stageNumber
         : n.stageNumber === "4-5"
-          ? "Last stop in Reserve Spire."
+          ? "Clear to open the Final Vault."
           : "Reach the bell for a standard clear.";
     const pb = (score: number | null, ticks: number | null) =>
       score === null
         ? "—"
         : score + " pts" + (ticks === null ? "" : " · " + time(ticks));
     return `<div class="postcard">
- <div class="stage-art" style="background-image:url('${sceneUrl(n.id, n.theme)}')"><span>STAGE ${n.stageNumber}</span></div>
+ <div class="stage-art" style="background-image:url('${sceneUrl(n.id, n.theme)}')"><span>${this.save.districtName(n.districtId)} · STAGE ${n.stageNumber}</span></div>
  <div class="stage-info">
  <h2>${n.title}</h2><div class="rank">${this.badge()}</div>
  <dl><dt>Ranked</dt><dd>${pb(r.bestRankedScore, r.bestRankedTimeTicks)}</dd>
@@ -186,19 +202,19 @@ export class OverworldUI {
     this.root.style.setProperty("--accent", district.accent);
     this.root.innerHTML = `<div class="atlas">
  <header><button data-action="menu">‹ Menu</button><h2>District Map</h2><div>${totals.cleared}/20 cleared · ${totals.cups}/60 cups · ${totals.beans} beans</div></header>
- ${gate(this.save)}<div class="district-tabs">${districts.map((d) => `<button aria-pressed="${d === district}" data-select="${graph[(d.id - 1) * 5].id}"><span>0${d.id}</span> ${d.name}</button>`).join("")}</div>
+ ${gate(this.save)}<div class="district-tabs">${districts.map((d) => `<button aria-pressed="${d === district}" data-select="${graph[(d.id - 1) * 5].id}">${this.save.districtName(d.id)}</button>`).join("")}</div>
  <div class="map-grid">
  <div class="routes" style="background-position:${position(n.districtId)}">
  <svg class="roads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${nodes.map((s) => this.route(s)).join("")}</svg>
  ${nodes
    .map((s) => {
-     const status = stateOf(s, records);
-     return `<button class="node ${status}" aria-label="${s.stageNumber} ${s.title}, ${status.replace("_", " ")}" aria-pressed="${n === s}" data-select="${s.id}" style="left:${s.mapX}%;top:${s.mapY}%">${cap(status, s.stageNumber)}</button>`;
+     const status = stateOf(s, records, this.save.data.defeatedBosses);
+     return `<button class="node ${status}" title="${this.save.districtName(s.districtId)} · ${s.stageNumber}" aria-label="${s.stageNumber} ${s.title}, ${status.replace("_", " ")}" aria-pressed="${n === s}" data-select="${s.id}" style="left:${s.mapX}%;top:${s.mapY}%">${cap(status, s.stageNumber)}</button>`;
    })
    .join("")}</div>
  ${this.card(n)}
  </div>
- <footer><button data-action="keys">◆ Keystones · ${activeKeystones.length}/4</button><span>${this.save.sessionOnly ? "Session only · " : ""}Gold paths lead to secret stages</span></footer>
+ <footer><button data-action="keys">◆ Keystones · ${activeKeystones.length}/4</button><button data-action="replay" aria-pressed="${this.dialogue.replay}">Replay story · ${this.dialogue.replay ? "On" : "Off"}</button><span>${this.save.sessionOnly ? "Session only · " : ""}Gold paths lead to secret stages</span></footer>
  </div>`;
     this.leaderboard.mount(this.root.querySelector(".stage-info")!, n.id);
   }

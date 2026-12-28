@@ -2,7 +2,7 @@
 
 Run commands from this repository. Node 24 and npm are sufficient. The Worker imports the game's pure simulation and registry from the parent directory. Deploy from the full checkout. No browser modules or new application dependencies are needed.
 
-1. Run `npm ci` at the root. Configure `worker/wrangler.toml` with one exact client origin (scheme, host and port, no path or trailing slash), a GitHub owner/repository and an existing writable data branch. Create the leaderboard branch in GitHub first. Prefer a dedicated data repository. Each accepted board change creates a commit under `leaderboard/br-5.5/<stageId>.json`. The API creates missing files.
+1. Run `npm ci` at the root. Configure `worker/wrangler.toml` with one exact client origin (scheme, host and port, no path or trailing slash), a GitHub owner/repository and an existing writable data branch. Create the leaderboard branch in GitHub first. Prefer a dedicated data repository. Each accepted board change creates a commit under `leaderboard/br-6.0/<stageId>.json`. The API creates missing files.
 2. Create a fine-grained GitHub token limited to that repository with Contents read/write. Keep it out of the client, command line arguments, repository and Vite environment. Configure rate limits on the Worker, particularly POST /submit. Origin checks are browser policy, not user authentication. Names are public aliases. Replay verification cannot prove that a human supplied the inputs.
 3. From a terminal with Cloudflare access run
 

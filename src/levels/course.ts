@@ -140,7 +140,10 @@ function layout(district: District["id"], plan: Plan, version: 1 | 2): Stage {
           bean(x + 3, 1.8);
           break;
         case "step":
-          l.platforms.push(rect("crate-" + x, x, 0, 2.4, 1.3));
+          l.platforms.push({
+            ...rect("crate-" + x, x, 0, 2.4, 1.3),
+            cracked: current && district >= 2,
+          });
           bean(x + 1, 2);
           break;
         case "spill":
@@ -244,5 +247,15 @@ function layout(district: District["id"], plan: Plan, version: 1 | 2): Stage {
   }
   if (current && plan.secret)
     l.secretExit = rect("tube", ...plan.secret, 1.5, 0.5);
+  if (current && district >= 3) {
+    const roof = l.roofs.find((r) => r.w >= 10);
+    if (roof)
+      l.brass = [rect("brass", roof.x + roof.w - 1, roof.y + roof.h, 0.5, 2)];
+    if (district === 4)
+      l.pads = [6, checkpoint + 2].map((x) => ({
+        ...rect("reserve-" + x, x, 0, 1.5, 0.25),
+        kind: "gold",
+      }));
+  }
   return l;
 }

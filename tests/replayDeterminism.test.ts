@@ -48,7 +48,7 @@ it("persists ranked PB separately, evicts disposable cache on quota and preserve
   const r = scriptedRun().world.entities.result!,
     id = r.replay!.stageId;
   s.defeat("express");
-  s.see("opening");
+  s.see("opening_lockout");
   s.record(id, r);
   s.record(id, {
     ...r,
@@ -182,3 +182,18 @@ it.each(["br-5.1", "br-5.2", "br-5.3"] as const)(
     );
   },
 );
+it("keeps pre-dash ghosts on the old movement and entrance rules", () => {
+  const ghost = new ReplayPlayer({
+    stageId: "loading-dock",
+    rulesetVersion: "br-5.5",
+    activeKeystones: [],
+    runs: [
+      [1, 13],
+      [1, 17],
+    ],
+  });
+  ghost.step();
+  ghost.step();
+  expect(ghost.world.player.dash).toBe(0);
+  expect(ghost.world.level.secretExit).toBeUndefined();
+});

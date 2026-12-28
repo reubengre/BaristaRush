@@ -97,6 +97,9 @@ function traverse(l: Stage, secret: boolean) {
   ];
   if (secret) {
     const approaches: Record<string, number[]> = {
+      "loading-dock": [],
+      "tide-market": [88],
+      "emerald-span": [122],
       "bean-silos": [35.6, 50],
       "foghorn-quay": [90.6, 112],
       "sunset-turbines": [193.2],

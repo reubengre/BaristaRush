@@ -166,3 +166,56 @@ body:has(.bossbar:not([hidden])) #pause {
     font-size: 12px;
   }
 }
+.story[open] {
+  overflow: visible;
+}
+.story small {
+  display: block;
+  color: #81ffda;
+  margin-bottom: 5px;
+}
+.story-art {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  align-items: end;
+}
+.story .story-art canvas {
+  width: auto;
+  height: clamp(32px, 10vh, 76px);
+  outline: none;
+  border: none;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px #241b18);
+}
+.story[data-scene="opening_lockout"][open]::backdrop {
+  background: #0c181fc9;
+}
+.credits::backdrop {
+  background: linear-gradient(#466883cc, #ffce7fc9, #a04430e6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-art canvas {
+    animation: lock-in 0.38s steps(7) both;
+  }
+  .story-art canvas.shatter {
+    animation: lock-in 0.55s steps(8) both;
+    filter: drop-shadow(0 0 8px #ffc463);
+  }
+  @keyframes lock-in {
+    from {
+      opacity: 0;
+      transform: translateY(-40px);
+    }
+    75% {
+      opacity: 1;
+      transform: translateY(4px);
+    }
+    to {
+      transform: none;
+    }
+  }
+}

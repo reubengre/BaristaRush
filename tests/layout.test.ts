@@ -41,14 +41,14 @@ it("ignores a stale overworld Menu click while playing", () => {
 });
 it("only draws locks for unavailable district fights", () => {
   const save = new SaveManager();
+  expect(gate(save)).not.toContain('class="ready"');
+  save.data.records["espresso-square"].standardCleared = true;
   const html = gate(save);
-  expect(html).toMatch(/data-boss="express"[^>]*><i[^>]*class="ready"/);
-  expect(html.match(/class="lock"/g)).toHaveLength(2);
-  expect(html).toContain('data-boss="joel" disabled');
-  save.defeat("express");
-  expect(gate(save)).toMatch(
-    /data-boss="express"[^>]*><i[^>]*class="ready".*✓/,
-  );
+  expect(html).toMatch(/data-boss="siren"[^>]*><i[^>]*class="ready"/);
+  expect(html.match(/class="lock"/g)).toHaveLength(3);
+  expect(html).toContain('data-boss="vault" disabled');
+  save.defeat("siren");
+  expect(gate(save)).toMatch(/data-boss="siren"[^>]*><i[^>]*class="ready".*✓/);
 });
 it("preserves current modifiers on stage changes unless explicitly reset", () => {
   const game = new Game();

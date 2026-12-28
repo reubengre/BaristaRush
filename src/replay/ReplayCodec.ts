@@ -6,6 +6,7 @@ import {
   MAX_RUNS,
   MAX_TICKS,
   RULESET_VERSION,
+  PRE_DASH_VERSION,
   LEGACY_VERSION,
   PRE_SPIN_VERSION,
   PRE_DROP_VERSION,
@@ -43,6 +44,7 @@ export function validReplay(
   if (
     !r ||
     (r.rulesetVersion !== RULESET_VERSION &&
+      r.rulesetVersion !== PRE_DASH_VERSION &&
       r.rulesetVersion !== PRE_ENTRANCE_VERSION &&
       r.rulesetVersion !== PRE_DROP_VERSION &&
       r.rulesetVersion !== PRE_SPIN_VERSION &&
@@ -73,6 +75,7 @@ export function validReplay(
       m > 255 ||
       (m >= 128 &&
         ((r.rulesetVersion !== RULESET_VERSION &&
+          r.rulesetVersion !== PRE_DASH_VERSION &&
           r.rulesetVersion !== PRE_ENTRANCE_VERSION) ||
           !(m & 4))) ||
       (m & 3) === 3 ||
