@@ -1,6 +1,6 @@
 const PREFIX="barista:"+self.registration.scope+":";
- const CACHE=PREFIX+"d9edcc0b4d4b99b6e143";
- const ASSETS=["./assets/atlas-X3yZVKFf.png","./assets/bosses-BpwhsVR7.png","./assets/docks-DjNKMovG.png","./assets/index-CaPXkYLm.css","./assets/index-LJAGIcvd.js","./assets/maps-B8c1BH7O.png","./assets/market-Cn9h9HzT.png","./assets/roastery-QQLMPaX1.png","./assets/spire-CClHZyjF.png","./assets/street-CHJUvYO4.png","./assets/three-core-PUkaWqoN.js","./assets/three-webgl-C_tz2Sid.js","./icon-192.png","./icon-512.png","./index.html","./manifest.webmanifest"];
+ const CACHE=PREFIX+"c174182d3ba24d3466f5";
+ const ASSETS=["./assets/atlas-X3yZVKFf.png","./assets/bosses-BpwhsVR7.png","./assets/docks-DjNKMovG.png","./assets/index-CaPXkYLm.css","./assets/index-Ok3bBPfr.js","./assets/maps-B8c1BH7O.png","./assets/market-Cn9h9HzT.png","./assets/roastery-QQLMPaX1.png","./assets/spire-CClHZyjF.png","./assets/street-CHJUvYO4.png","./assets/three-core-PUkaWqoN.js","./assets/three-webgl-C_tz2Sid.js","./icon-192.png","./icon-512.png","./index.html","./manifest.webmanifest"];
 // CACHE and ASSETS are supplied by the release build. Keep the previous
 // worker active until its last window closes, including during a live run.
 const urls = new Set(
