@@ -11,6 +11,7 @@ const voices: Record<
   land: [112, 55, 0.06, "triangle"],
   awning: [185, 880, 0.2, "triangle"],
   spring: [145, 680, 0.1, "square", 430, 790],
+  clink: [1860, 970, 0.085, "triangle", 10, 12],
   smash: [215, 42, 0.095, "sawtooth", 85, 50],
   stomp: [360, 84, 0.12, "square"],
   hurt: [270, 50, 0.3, "sawtooth", 125],

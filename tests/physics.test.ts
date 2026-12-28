@@ -1,3 +1,4 @@
+import { StageRegistry } from "../src/campaign/StageRegistry";
 import { it, expect } from "vitest";
 import { level } from "../src/levels/testLevel";
 import { World } from "../src/simulation/World";
@@ -123,4 +124,34 @@ it("stomps only in air, freezes eight ticks then drops straight to ground", () =
   run(5);
   expect(p.grounded).toBe(true);
   expect(p.position.y).toBe(0);
+});
+it("only a live roaster pulse with Jump held lifts the runner and refreshes the dash", () => {
+  const stage = StageRegistry.get("loading-dock")!;
+  const vent = stage.updrafts![0];
+  for (const [tick, held, active] of [
+    [0, true, true],
+    [0, false, false],
+    [90, true, false],
+  ] as const) {
+    const w = new World(stage);
+    w.tick = tick;
+    w.player.position = { x: vent.x + 1, y: 1 };
+    w.player.dashed = true;
+    w.player.grounded = false;
+    w.step({ ...idle, held });
+    expect(w.player.velocity.y > 0).toBe(active);
+    expect(w.player.dashed).toBe(!active);
+  }
+});
+it("launches a carried crate into an armored dock patrol", () => {
+  const stage = StageRegistry.get("undertow")!;
+  const w = new World(stage),
+    c = stage.loose![0];
+  w.player.position = { x: c.x + 0.5, y: 0 };
+  w.step(idle);
+  expect(w.player.carried?.id).toBe(c.id);
+  w.step({ ...idle, spin: true });
+  expect(w.player.carried).toBeUndefined();
+  for (let i = 0; i < 30; i++) w.step(idle);
+  expect(w.entities.stomps).toBe(1);
 });

@@ -191,7 +191,12 @@ export function cathedral(
           i +
           "-" +
           (i === 2 ? phase : i === 0 && stage > 1 ? 1 : 0),
-        make,
+        () => {
+          const a = make();
+          a.ctx.globalCompositeOperation = "source-atop";
+          a.box(0, 0, a.w, a.h, "#232c40a0");
+          return a;
+        },
         168 + Math.round((168 - x) * [0.012, 0.035, 0.035, 0.065][i]),
         0,
         -9 + i,
@@ -259,10 +264,10 @@ export function furniture(w: World, sprite: Sprite, tick: number) {
   }
   for (const b of [
     ...(l.brass ?? []),
-    ...(l.pads ?? []),
+    ...(!l.kit ? (l.pads ?? []) : []),
     ...(l.vents ?? []),
     ...(l.seals ?? []),
-    ...(w.boss?.crates ?? []),
+
     ...l.platforms.filter((r) => e.cold && r.cracked),
   ]) {
     if (e.removed.has(b.id)) continue;
@@ -313,6 +318,32 @@ export function furniture(w: World, sprite: Sprite, tick: number) {
       b.y * unit,
       2,
     );
+  }
+  if (w.boss?.spec.id === "joel") {
+    for (const r of [
+      ...l.roofs,
+      ...(l.brass ?? []),
+      ...(e.kit === "awning_spin" ? l.awnings : []),
+    ]) {
+      const width = Math.round(r.w * unit),
+        h = Math.round(r.h * unit);
+      sprite(
+        "trim" + width + "-" + h,
+        () => {
+          const a = new Pixels(width, h + 4);
+          a.box(0, h, width, 4, "#140e19ca");
+          a.box(0, 0, width, 1, ink);
+          a.box(0, 1, width, 2, ivory);
+          a.box(0, 3, width, 1, gold);
+          for (const x of [0, width - 1]) a.box(x, 0, 1, h, ink);
+          a.box(0, h - 2, width, 2, pine);
+          return a;
+        },
+        (r.x + r.w / 2) * unit,
+        r.y * unit - 4,
+        3,
+      );
+    }
   }
   if (p.overdrive || p.dash) {
     const f = Math.floor(tick / 4) % 4;

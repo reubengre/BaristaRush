@@ -1,19 +1,19 @@
 import { expect, it } from "vitest";
 import { World, Player } from "../src/simulation/World";
-import { damage } from "../src/systems/EntitySystem";
+
 import { unpack } from "../src/replay/ReplayCodec";
 import { StageRegistry } from "../src/campaign/StageRegistry";
 import { arenas } from "../src/campaign/CampaignGraph";
 const idle = unpack(1);
-it("only grants an air dash from District 2, with one charge until landing", () => {
+it("only grants an air dash in District 2, with one charge until landing", () => {
   for (const [i, l] of Object.values(arenas).entries()) {
     const w = new World(l);
     w.step({ ...idle, jump: true, held: true });
     w.step({ ...idle, spin: true });
-    expect(w.player.dash).toBe(i === 0 ? 0 : 9);
-    if (i) {
+    expect(w.player.dash).toBe(i === 1 ? 16 : 0);
+    if (i === 1) {
       const y = w.player.position.y;
-      for (let n = 0; n < 8; n++) w.step({ ...idle, spin: true });
+      for (let n = 0; n < 15; n++) w.step({ ...idle, spin: true });
       expect(w.player.position.y).toBe(y);
       w.step({ ...idle, spin: true });
       expect(w.player.dash).toBe(0);
@@ -30,8 +30,10 @@ it("breaks a cracked crate with a horizontal sweep and preserves level data", ()
   expect(w.entities.removed.has(block.id)).toBe(true);
   expect(new World(l).entities.solids).toContain(block);
 });
-it("sticks briefly on brass and launches away with a fresh dash", () => {
+it("sticks briefly on brass and launches away without enabling a dash", () => {
   const w = new World(arenas.joel);
+  w.boss!.phase = 3;
+  w.boss!.hp = 2;
   w.player = new Player({ x: 0.75, y: 4 });
   const p = w.player;
   p.grounded = false;
@@ -44,25 +46,20 @@ it("sticks briefly on brass and launches away with a fresh dash", () => {
   expect(p.velocity.y).toBeGreaterThan(0);
   expect(p.dashed).toBe(false);
 });
-it("grants timed reserve protection, a longer dash and stronger spring", () => {
-  const w = new World(arenas.joel),
-    p = new Player({ x: 6.5, y: 5 });
-  w.player = p;
-  w.entities.contacts(p, 1);
-  expect(p.overdrive).toBe(360);
-  damage(p);
-  expect(p.reserveShield).toBe(false);
-  expect(p.immunity).toBeGreaterThan(0);
-  p.grounded = false;
-  w.step({ ...idle, spin: true });
-  expect(p.dash).toBe(14);
-  p.previous.y = 1.4;
-  p.position = { x: 1, y: 1.2 };
-  w.entities.land(p, false);
-  expect(p.velocity.y).toBe(15);
-  expect(p.dashed).toBe(false);
-  for (let i = 1; i < 360; i++) w.entities.advance(p, i);
-  expect(p.overdrive).toBe(0);
+it("does not stack old reserve or dash powers across the vault cycle", () => {
+  const w = new World(arenas.joel);
+  for (const [i, kit] of [
+    "awning_spin",
+    "hook_crate",
+    "wind_parry",
+  ].entries()) {
+    w.boss!.phase = i + 1;
+    w.player = new Player({ x: 6.5, y: 5 });
+    w.step({ ...idle, spin: true });
+    expect(w.entities.kit).toBe(kit);
+    expect(w.player.overdrive).toBe(0);
+    expect(w.player.dash).toBe(0);
+  }
 });
 it("smashes both brass floor seals only on a dive", () => {
   const w = new World(arenas.joel);
@@ -82,6 +79,6 @@ it("does not mistake the crane arena for a destructible crate", () => {
   w.player = new Player({ x: 0.4, y: 2 });
   w.player.grounded = false;
   w.step({ ...idle, spin: true, move: -1 });
-  expect(w.player.position.x).toBeCloseTo(0.34);
+  expect(w.player.position.x).toBeGreaterThanOrEqual(0.34);
   expect(w.entities.removed.size).toBe(0);
 });

@@ -1,3 +1,4 @@
+import { traversalScene } from "./TraversalScene";
 import { districtEnemy } from "./DistrictEnemies";
 import { Feel } from "./Feel";
 import type { Preferences } from "../storage/Preferences";
@@ -191,6 +192,7 @@ export class GameRenderer {
       -3,
     );
     depth.scale.x = camera.right + 16;
+    if (this.arena) return;
     const start = camera.position.x - x * 0.08;
     for (
       let i = Math.floor((start / unit - 13) / 27);
@@ -310,40 +312,41 @@ export class GameRenderer {
           0,
         );
       }
-    for (const b of l.awnings) {
-      if (!visible(b)) continue;
-      const press = Math.round(
-        4 *
-          Math.sin(
-            (Math.PI * (e.compressed.get(b.id) ?? 0)) / physics.compression,
-          ),
-      );
-      if (detailed) {
-        const height =
-          Math.round(b.h * unit + Math.min(28, b.y * unit)) - press;
-        // Long catch zones use twin spring assemblies instead of stretched stripes.
-        const count = Math.ceil(b.w / 4);
-        const width = (b.w * unit) / count;
-        for (let i = 0; i < count; i++)
-          this.actor(
-            "awning",
-            b.x * unit + (i + 0.5) * width,
-            Math.round((b.y + b.h) * unit) - height - press,
-            1,
-            height,
-            false,
-            width,
-          );
-        continue;
+    if (!e.kit || e.kit === "awning_spin")
+      for (const b of l.awnings) {
+        if (!visible(b)) continue;
+        const press = Math.round(
+          4 *
+            Math.sin(
+              (Math.PI * (e.compressed.get(b.id) ?? 0)) / physics.compression,
+            ),
+        );
+        if (detailed) {
+          const height =
+            Math.round(b.h * unit + Math.min(28, b.y * unit)) - press;
+          // Long catch zones use twin spring assemblies instead of stretched stripes.
+          const count = Math.ceil(b.w / 4);
+          const width = (b.w * unit) / count;
+          for (let i = 0; i < count; i++)
+            this.actor(
+              "awning",
+              b.x * unit + (i + 0.5) * width,
+              Math.round((b.y + b.h) * unit) - height - press,
+              1,
+              height,
+              false,
+              width,
+            );
+          continue;
+        }
+        this.sprite(
+          "stripe" + b.w + "," + press,
+          () => awning(b.w * unit, press),
+          mid(b),
+          (b.y + b.h) * unit - 26,
+          1,
+        );
       }
-      this.sprite(
-        "stripe" + b.w + "," + press,
-        () => awning(b.w * unit, press),
-        mid(b),
-        (b.y + b.h) * unit - 26,
-        1,
-      );
-    }
     const grateBlock = l.grate;
     if (grateBlock && !e.removed.has(grateBlock.id) && visible(grateBlock))
       this.sprite(
@@ -354,7 +357,11 @@ export class GameRenderer {
         1,
       );
     const entrance = l.secretExit;
-    if (entrance && visible(entrance)) {
+    if (
+      entrance &&
+      visible(entrance) &&
+      (!l.secretWall || e.removed.has(l.secretWall.id))
+    ) {
       const active = e.onEntrance(p);
       const top = entrance.y * unit;
       this.sprite(
@@ -481,6 +488,12 @@ export class GameRenderer {
           4,
         );
       }
+    traversalScene(
+      world,
+      this.sprite.bind(this),
+      this.feel.reduced ? 0 : tick,
+      visible,
+    );
     furniture(world, this.sprite.bind(this), this.feel.reduced ? 0 : tick);
     if (world.boss)
       drawBoss(

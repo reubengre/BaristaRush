@@ -35,6 +35,32 @@ export class Boss {
   origin = 10;
   target = 3;
   body: Rect;
+  missile?: Rect & { life: number; startX: number; startY: number };
+  get valveX() {
+    return this.body.x + (this.body.x > 6 ? 0 : 2);
+  }
+  get weakY() {
+    return this.spec.id === "express"
+      ? 0.75
+      : this.spec.id === "crate"
+        ? 2.85
+        : this.phase === 1
+          ? 1.65
+          : this.phase === 2
+            ? 2.2
+            : 3;
+  }
+  get openTicks() {
+    return (
+      this.spec.lid?.openTicks ??
+      (this.spec.id === "joel" && this.phase === 1 ? 90 : 210)
+    );
+  }
+  get windup() {
+    return (
+      this.spec.id === "express" && this.mode === "attack" && this.ticks >= 110
+    );
+  }
   hazards: Rect[] = [];
   crates: Rect[] = [];
   constructor(readonly spec: BossSpec) {
@@ -79,7 +105,7 @@ export class Boss {
         : this.attack === "flood"
           ? 120
           : this.spec.id === "express"
-            ? 110
+            ? 200
             : 84;
   }
   get direction() {

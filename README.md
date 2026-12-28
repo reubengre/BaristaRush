@@ -41,10 +41,10 @@ Use the left stick or D-pad, A to jump, B/Y to spin and down to stomp. Start beg
 
 ## Morning Rush
 
-- Morning Market mugs patrol steadily. Roastery boilers build pressure and charge. Cold Brew Docks crabs scuttle in bursts. Reserve Spire sentries speed up when you enter their lane.
+- Espresso Quarter mugs patrol steadily. Roastery boilers charge, harbor crabs scuttle in bursts, and Summit sentries fire golden shots.
 - Jump onto the striped awnings. Hold jump through contact for a higher bounce. Spin through the side of an enemy to kick it away and keep moving. Land on an enemy while spinning for an extra-high bounce.
-- Avoid spills, signs and steam. A blue cream cup absorbs one hit. Orange Double Espresso replaces the shield with eight seconds of speed and immunity. Pits always kill.
-- Raise the flag at the start of Act 2. Respawn returns there with elapsed time and collected items intact. R starts a fresh run. Stomp the striped floor for a lower bean pocket. Stand over a brass bean seal and tap Down for the secret finish.
+- Avoid spills and signs. A blue cream cup absorbs one hit. Orange Double Espresso replaces the shield with eight seconds of speed and immunity. Pits always kill.
+- Raise the flag at the start of Act 2. Respawn returns there with elapsed time and collected items intact. R starts a fresh run. Stomp the striped floor for a lower bean pocket.
 - Each bean and defeated enemy scores one point. Cups give ten each and the secret exit gives fifteen. Every two full seconds saved against 150 seconds adds one point. Results track the highest score per exit in this browser. Blocked storage falls back to the current session.
 
 ## District Map
@@ -58,7 +58,7 @@ Click or tap a district tab and select a numbered node. Left and right arrows cy
 | Foghorn Harbor | Foghorn Quay | Tide Market | Midnight Ferry | Undertow | Drydock |
 | Summit Turbines | Brass Ascent | Emerald Span | Sunset Turbines | Overdrive Vault | Reserve Summit |
 
-District names appear on first entry. Follow the bell exits through stages 1, 2, 3 and 5. Clear stage 5 to challenge the district boss. In 1-1, 2-1, 2-2, 3-1, 3-2, 4-2 or 4-3, look for a brass bean set into the masonry. Press Down when the prompt appears to reveal the district's fourth stage. Its bell also unlocks stage 5. A secret clear leaves the source's standard exit available. Gold lines mark secret paths, dashed lines indicate unmet requirements and solid lines indicate completed links.
+District names appear on first entry. Follow the bell exits through stages 1, 2, 3 and 5. Clear stage 5 to challenge the district boss. In the second stage of each district, look for a brass bean set into the masonry. Press Down when the prompt appears to reveal the district's fourth stage. Its bell also unlocks stage 5. A secret clear leaves the source's standard exit available. Gold lines mark secret paths, dashed lines indicate unmet requirements and solid lines indicate completed links.
 
 ## Keystones and saves
 
@@ -78,9 +78,10 @@ See [architecture](docs/architecture.md), [testing](docs/testing.md), [art direc
 The opening plays on first launch. Press Enter or Space, click or tap to finish a line, then advance. Escape or Skip ends a scene. The map’s **Replay story** toggle repeats scenes on launch for the current session. Launch 1-1 with replay on to revisit the opening.
 
 - **Siren** guards District 1. Jump the sweep and land on the overheated lid with a jump, Spin Jump or Butt-Stomp. Cream absorbs one hit. Double Espresso grants eight seconds of speed and immunity.
-- **Express** guards District 2. Dash over the stalled boiler and dive onto its open hatch with Down. Cold Brew Dash also breaks cracked crates. Jump or bounce to recharge.
-- **Crate-Bot** guards District 3. Climb the cargo, then use a dock tarp and air dash when the crates break. Caramel Macchiato Bounce boosts awning and dive rebounds.
-- **The Final Vault** requires all three victories and a clear of 4-5. Gold pads grant six seconds of Golden Reserve Overdrive, including a shield, longer dash and higher bounce. Watch the mirror beats and the crash ring. Win to earn the Champion Crown and roll credits.
+- **Express** guards District 2. Hold Jump in a pulsing steam column to rise. Use Spin in midair to dash across a gap or break a cracked crate. After the wall slam, wait for the glowing side valve and dash into it horizontally.
+- **Crate-Bot** guards District 3. Hold Jump to latch onto a hook and release on the upswing. Walk up to a crate and use Spin to throw it, or Butt-Stomp it. Send the dropped crates back into the exposed cockpit.
+- **Summit Turbines** has diagonal wind tunnels and sticky brass pads. Press Spin as a shot approaches to parry it.
+- **The Final Vault** requires all three victories and a clear of 4-5. Spin onto the tail clasp after the clap, counter the flood with crates, then send a Crown Star back at the crown. Win to earn the Champion Crown and roll credits.
 
 ## Phase 5 · Ghost races and ranked boards
 
@@ -92,7 +93,7 @@ Online Top 5 and voluntary **Submit run** use a separately configured [Cloudflar
 
 Open **Settings** on the landing screen or while paused. Music and effects have independent volume controls. Master mute preserves both levels. The first key or tap starts Web Audio. Pausing lowers the music and hiding the tab suspends audio. The kiosk, districts, arenas and ending use original synthesized loops with no audio downloads.
 
-Reduced motion follows your device preference on first use and suppresses camera shake, impact animation and flashing. Screen shake can also be disabled separately. Touch controls support 25–100% opacity. Fullscreen depends on browser support. Preferences use a separate local key, `barista:settings`. Local ghosts retain their original movement rules through br-6.0. New runs use br-6.1.
+Reduced motion follows your device preference on first use and suppresses camera shake, impact animation and flashing. Screen shake can also be disabled separately. Touch controls support 25–100% opacity. Fullscreen depends on browser support. Preferences use a separate local key, `barista:settings`. Local ghosts retain their original courses and movement rules through br-6.1. New runs use br-7.0.
 
 ### Install and update
 

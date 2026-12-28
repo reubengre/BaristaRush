@@ -26,13 +26,11 @@ export const scripts = {
       "Bounce off the striped awnings to get past ’em. Grab a Double Espresso if you need a quick speed boost.",
     ],
   ],
-  brief_1_1: [
-    ["Shon", "Easy warm-up! Watch for a secret exit up on the high ledge."],
-  ],
+  brief_1_1: [["Shon", "Easy warm-up! Follow the beans across the rooftops."]],
   brief_1_2: [
     [
       "Kieran",
-      "Tight alley ahead. Keep an eye out for bots dropping from above.",
+      "See that striped awning? Bounce up and peek behind the pastries.",
     ],
   ],
   brief_1_3: [
@@ -78,21 +76,11 @@ export const scripts = {
   brief_2_1: [
     [
       "Kieran",
-      "Tall climb ahead. Jump, hit your air-dash, and stick the landing!",
+      "Hold Jump in the steam, then dash when the next ledge comes into view!",
     ],
   ],
-  brief_2_2: [
-    [
-      "Gwen",
-      "Smash right through those cracked crates. Oh—and watch the lower floor for a sneaky side exit.",
-    ],
-  ],
-  brief_2_3: [
-    [
-      "Kieran",
-      "Wait for the steam vents to stop hissing before you dash through.",
-    ],
-  ],
+  brief_2_2: [["Gwen", "That chimney runs all the way up to the ceiling."]],
+  brief_2_3: [["Kieran", "Catch a puff of steam to get another dash!"]],
   brief_2_4: [
     [
       "Gwen",
@@ -109,7 +97,7 @@ export const scripts = {
     ["Gwen", "Climb the upper ledges before the floor floods with steam!"],
     [
       "Kieran",
-      "See that gold stamp on its side? Same mark as Siren! Wait for it to slam the wall, then dash over and Butt-Stomp its hatch!",
+      "Let it hit the wall. When the side valve lights up, dash straight into it!",
     ],
   ],
   boss2_outro: [
@@ -124,29 +112,13 @@ export const scripts = {
       "Damien",
       "Hey! You made it to Foghorn Harbor. Careful—the docks are slick and foggy.",
     ],
-    [
-      "Duy",
-      "Here’s a Caramel Bounce boost. Rebound way higher off awnings, and stick to brass walls to wall-jump straight up!",
-    ],
+    ["Duy", "Hold Jump to catch a hook. Let go on the upswing to fly across!"],
   ],
   brief_3_1: [
-    [
-      "Damien",
-      "Test that wall-jump on the first brass pillar so you get the feel for it!",
-    ],
+    ["Damien", "Stomp a bean crate to knock those armored crabs off the dock!"],
   ],
-  brief_3_2: [
-    [
-      "Duy",
-      "Bouncy awnings over the water. Keep an eye out for a hidden dock gate.",
-    ],
-  ],
-  brief_3_3: [
-    [
-      "Damien",
-      "Moving boats ahead! Mix your dash and bounce together for the big gaps.",
-    ],
-  ],
+  brief_3_2: [["Duy", "Let go early if you want to sneak under the pier."]],
+  brief_3_3: [["Damien", "Hang on a little longer to clear the big gaps."]],
   brief_3_4: [
     [
       "Duy",
@@ -159,7 +131,7 @@ export const scripts = {
   boss3_intro: [
     [
       "Damien",
-      "Great—a grumpy flying crane! Use the crates it drops like stairs!",
+      "That crane dropped our beans! Stomp the gold crates to send them straight at its visor.",
     ],
     [
       "Duy",
@@ -183,19 +155,14 @@ export const scripts = {
     ],
     [
       "Duy",
-      "Take this Golden Reserve power-up. Shield, super dash, and mega bounce all in one burst. Use it smartly!",
+      "Ride the wind and stick to the brass walls. Tap Action to send glowing shots right back!",
     ],
   ],
-  brief_4_1: [
-    [
-      "Gwen",
-      "Straight up! Wall-jump and dash before the wind pushes you back.",
-    ],
-  ],
+  brief_4_1: [["Gwen", "Jump off the brass pads and ride the gusts!"]],
   brief_4_2: [
     [
       "Duy",
-      "Giant sky bridges! Hit the center of the awnings and watch for a secret arch.",
+      "That brass wall looks cracked. Think a turret shot could break it?",
     ],
   ],
   brief_4_3: [["Gwen", "Almost at the cathedral doors. Don’t slow down now!"]],
@@ -224,7 +191,7 @@ export const scripts = {
   ],
   finale_phase2_shift: [
     ["Joel", "Nice hit! Let’s turn it up a notch!"],
-    ["Gwen", "Floor’s flooding! Use the brass pillars and upper bridges!"],
+    ["Gwen", "Floor’s flooding! Grab a hook and stomp those crates!"],
   ],
   finale_defeat: [
     ["Joel", "Whew! Okay, okay—you win! That last jump was awesome."],

@@ -74,6 +74,11 @@ export const CampaignGraph: StageNode[] = stages.map(({ title, level }, i) => {
       : undefined,
   };
 });
+export function visibleNodes(discovered: readonly string[]) {
+  return CampaignGraph.filter(
+    (n) => !n.stageNumber.endsWith("-4") || discovered.includes(n.id),
+  );
+}
 export function stateOf(
   node: StageNode,
   records: Progress,

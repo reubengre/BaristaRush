@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { SaveManager } from "../src/storage/SaveManager";
 import { score } from "../src/systems/ScoringSystem";
-const id = "morning-rush-01";
+const id = "pastry-alley";
 it("persists cleared exits, distinct cups and independent bests and restores selection", () => {
   let text = "";
   const get = () => ({
@@ -11,11 +11,19 @@ it("persists cleared exits, distinct cups and independent bests and restores sel
     },
   });
   const save = new SaveManager(get);
-  save.record(id, score(100, 5, 1, 2, "standard", [], ["cup-1"]));
-  save.record(id, score(200, 11, 1, 2, "secret", [], ["cup-1"]));
+  save.record(id, score(100, 5, 1, 2, "standard", [], ["pastry-alley-cup-1"]));
+  save.record(id, score(200, 11, 1, 2, "secret", [], ["pastry-alley-cup-1"]));
   save.record(
     id,
-    score(42, 20, 2, 15, "standard", ["heavy"], ["cup-1", "cup-3"]),
+    score(
+      42,
+      20,
+      2,
+      15,
+      "standard",
+      ["heavy"],
+      ["pastry-alley-cup-1", "pastry-alley-cup-3"],
+    ),
   );
   save.toggle("decaf");
   save.select("pastry-alley");
@@ -29,7 +37,7 @@ it("persists cleared exits, distinct cups and independent bests and restores sel
     bestKeystoneScore: 129,
     bestKeystoneTimeTicks: 42,
     bestBeans: 20,
-    goldenCupsFound: ["cup-1", "cup-3"],
+    goldenCupsFound: ["pastry-alley-cup-1", "pastry-alley-cup-3"],
   });
   expect(restored.totals()).toEqual({ beans: 20, cups: 2, cleared: 1 });
 });
@@ -74,4 +82,21 @@ it("retains progress in memory on blocked reads and quota failures", () => {
     expect(save.sessionOnly).toBe(true);
     expect(save.totals().beans).toBe(3);
   }
+});
+it("retains discoveries from older exit locations when migrating a profile", () => {
+  const old = {
+    schemaVersion: 2,
+    records: {
+      "morning-rush-01": { secretCleared: true },
+      "bean-silos": { secretCleared: true },
+    },
+  };
+  const save = new SaveManager(() => ({
+    getItem: () => JSON.stringify(old),
+    setItem: () => {},
+  }));
+  expect(save.data.discoveredSecrets).toEqual([
+    "patio-promenade",
+    "steam-vault",
+  ]);
 });

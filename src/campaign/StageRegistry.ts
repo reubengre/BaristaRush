@@ -17,7 +17,11 @@ import * as sunsetturbines from "../levels/district4/sunset-turbines";
 import * as emeraldspan from "../levels/district4/emerald-span";
 import * as overdrivevault from "../levels/district4/overdrive-vault";
 import * as reservesummit from "../levels/district4/reserve-summit";
-import { morningRush, originalMorningRush } from "../levels/morningRush";
+import {
+  previousMorningRush,
+  morningRush,
+  originalMorningRush,
+} from "../levels/morningRush";
 import type { Stage } from "../levels/course";
 const morningDetails = {
   theme: "market",
@@ -30,6 +34,7 @@ const definitions = [
     level: {
       ...morningRush,
       ...morningDetails,
+      previous: { ...previousMorningRush, ...morningDetails },
       legacy: { ...originalMorningRush, ...morningDetails },
     },
   },
@@ -56,8 +61,12 @@ const definitions = [
 export const legacyStages = new Map(
   definitions.map(({ level }) => [level.id, level.legacy]),
 );
+
+export const previousStages = new Map(
+  definitions.map(({ level }) => [level.id, level.previous]),
+);
 export const stages: readonly { title: string; level: Stage }[] =
-  definitions.map(({ title, level: { legacy, ...level } }) => ({
+  definitions.map(({ title, level: { legacy, previous, ...level } }) => ({
     title,
     level,
   }));

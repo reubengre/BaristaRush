@@ -43,6 +43,35 @@ for (const { level } of stages.slice(1)) {
       for (const heavy of [false, true])
         climb(level, x - 3.1, 0, roof.y + roof.h, 1, heavy);
     }
+    if (level.kit !== "awning_spin") {
+      const lifts =
+        level.hooks?.filter((h) => h.id.includes("hoist")) ??
+        level.updrafts?.filter((r) => r.y === 0) ??
+        level.wind!.filter((r) => r.h > 3);
+      expect(lifts.length).toBeGreaterThan(0);
+      for (const lift of lifts) {
+        const w = new World(level);
+        w.player = new Player({ x: lift.x - (level.hooks ? 3 : 0), y: 0 });
+        for (let tick = 0; tick < 160; tick++) {
+          // Stay inside the column before dashing toward the catwalk.
+          const vent = !!level.updrafts;
+          w.step({
+            ...unpack(1),
+            jump: tick === 0,
+            held: true,
+            move: vent && tick < 29 ? 0 : 1,
+            spin: vent && tick === 68,
+          });
+          if (w.player.grounded) break;
+        }
+        expect(w.player.grounded).toBe(true);
+        expect(
+          w.player.position.y,
+          JSON.stringify([lift.id, w.player.position]),
+        ).toBeGreaterThanOrEqual(3.5);
+      }
+      return;
+    }
     for (const tower of level.roofs.filter(
       (r) => Math.abs(r.y + r.h - 6.7) < 0.01,
     )) {

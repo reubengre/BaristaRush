@@ -1,5 +1,6 @@
 import type { World } from "../simulation/World";
 export type Cue =
+  | "clink"
   | "jump"
   | "spin"
   | "dive"
@@ -25,7 +26,7 @@ export type Cue =
 // Compare just the live world across each fixed step, including catch-up frames.
 export function observe(w: World, emit: (event: Cue) => void) {
   const { player: p, entities: e, boss: b, level: l } = w;
-  const { movement, grounded, immunity } = p;
+  const { spark, movement, grounded, immunity } = p;
   const { beans, cups, checkpoint, stomps, removed } = e;
   const blocks = e.solids.length;
   const count = removed.size,
@@ -37,6 +38,7 @@ export function observe(w: World, emit: (event: Cue) => void) {
     0,
   );
   return () => {
+    if (p.spark > spark) emit("clink");
     if (p.movement !== movement) {
       if (p.movement === "SpinJump") emit("spin");
       if (p.movement === "ButtStomp") emit("dive");

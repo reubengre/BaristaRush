@@ -1,13 +1,18 @@
 import {
   LEGACY_VERSION,
   RULESET_VERSION,
+  PRE_KIT_VERSION,
   PRE_RUN_VERSION,
   PRE_DASH_VERSION,
   PRE_DROP_VERSION,
   PRE_ENTRANCE_VERSION,
 } from "./ReplayTypes";
 import { World, Player } from "../simulation/World";
-import { StageRegistry, legacyStages } from "../campaign/StageRegistry";
+import {
+  StageRegistry,
+  legacyStages,
+  previousStages,
+} from "../campaign/StageRegistry";
 import { unpack, validReplay } from "./ReplayCodec";
 import type { ReplayData } from "./ReplayTypes";
 export class ReplayPlayer {
@@ -19,9 +24,16 @@ export class ReplayPlayer {
     if (!validReplay(replay)) throw Error("Incompatible replay");
     const version = replay.rulesetVersion;
     const stage = (
-      version === LEGACY_VERSION ? legacyStages : StageRegistry
+      version === LEGACY_VERSION
+        ? legacyStages
+        : version === RULESET_VERSION
+          ? StageRegistry
+          : previousStages
     ).get(replay.stageId)!;
-    const powers = version === RULESET_VERSION || version === PRE_RUN_VERSION;
+    const powers =
+      version === RULESET_VERSION ||
+      version === PRE_KIT_VERSION ||
+      version === PRE_RUN_VERSION;
     const districtEnemies =
       powers ||
       version === PRE_DASH_VERSION ||
@@ -44,7 +56,7 @@ export class ReplayPlayer {
       replay.activeKeystones,
       districtEnemies || version === PRE_DROP_VERSION,
       powers,
-      version === RULESET_VERSION,
+      version === RULESET_VERSION || version === PRE_KIT_VERSION,
     );
   }
   step() {

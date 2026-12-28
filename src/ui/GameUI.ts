@@ -146,15 +146,17 @@ export class GameUI {
           ? b.spec.id === "siren"
             ? "LAND ▼"
             : b.spec.id === "express"
-              ? "DASH + DOWN"
-              : b.spec.id === "crate" && b.phase === 2
-                ? "BOUNCE + DASH"
-                : "LAND ▼"
+              ? "DASH → VALVE"
+              : b.spec.id === "crate" || b.phase === 2
+                ? "STOMP CRATE"
+                : "SPIN ▼ CLASP"
           : b.mode === "stunned"
             ? "HIT"
-            : b.attack === "mirror"
-              ? "MIRROR " + (b.index + 1) + "/4"
-              : (attacks[b.attack] ?? b.attack).toUpperCase();
+            : b.windup
+              ? "VALVE " + (b.duration - b.ticks)
+              : b.attack === "mirror"
+                ? "PARRY " + (b.index + 1) + "/4"
+                : (attacks[b.attack] ?? b.attack).toUpperCase();
       const text =
         nameplate(b.spec.id, game.revealed) +
         " · P" +

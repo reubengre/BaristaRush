@@ -1,3 +1,4 @@
+import { districtCourse } from "./DistrictMechanics";
 import type { Act, LevelDefinition, Rect } from "./LevelDefinition";
 import { districts, type District } from "../campaign/Districts";
 export type Stage = LevelDefinition & {
@@ -39,7 +40,12 @@ export interface Plan {
 // Coordinates are authored in world units. Each feature owns its visible geometry,
 // rewards and trigger bounds. Gaps and pockets cut the pavement after layout.
 export function course(district: District["id"], plan: Plan) {
-  return { ...layout(district, plan, 2), legacy: layout(district, plan, 1) };
+  const previous = layout(district, plan, 2);
+  return {
+    ...districtCourse(previous, district),
+    previous,
+    legacy: layout(district, plan, 1),
+  };
 }
 
 // Replay the original geometry for br-5.1 input logs, including patrols and triggers.

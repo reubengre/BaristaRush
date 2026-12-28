@@ -1,3 +1,4 @@
+import { getActiveDistrictMechanic } from "../DistrictMechanics";
 import { districts, type District } from "../../campaign/Districts";
 import { vents, type BossSpec } from "../../entities/Boss";
 import type { LevelDefinition } from "../LevelDefinition";
@@ -17,6 +18,22 @@ export function arena(
   return {
     id,
     boss,
+    kit: getActiveDistrictMechanic(district === 4 ? 5 : district),
+    hooks:
+      district >= 3
+        ? [
+            block("hook-left", 3.6, 6, 0.5, 0.5),
+            block("hook-right", 10.4, 6, 0.5, 0.5),
+          ]
+        : [],
+    wind:
+      district === 4
+        ? [
+            block("west-wind", 0.5, 0, 1.5, 3.5),
+            block("east-wind", 12, 0, 1.5, 3.5),
+          ]
+        : [],
+    updrafts: district === 2 ? [block("exhaust", 0.2, 0, 1.3, 3.3)] : [],
     version: 1,
     theme: districts[district - 1].theme,
     spawn: { x: 4, y: 0 },
@@ -45,17 +62,16 @@ export function arena(
             block("grate" + x, x - 0.6, -0.22, 1.2, 0.22),
           ),
           seals: [4, 10].map((x) => block("seal" + x, x - 0.55, 0, 1.1, 0.18)),
-          pads: [2.5, 6, 7.5, 10.5].map((x, i) => ({
-            ...block("pad" + i, x, i === 0 || i === 3 ? 2 : 5, 1, 0.28),
-            kind: i === 0 || i === 3 ? ("dash" as const) : ("gold" as const),
-          })),
           brass: [0, 13.6].map((x) => block("pillar" + x, x, 0, 0.4, 6.8)),
         }
       : {}),
-    awnings: [0, 12.5].map((x) => ({
-      ...block("spring" + x, x, 1, 1.5, 0.3),
-      impulse: district === 4 ? 10 : 13,
-    })),
+    awnings:
+      district === 2 || district === 3
+        ? []
+        : [0, 12.5].map((x) => ({
+            ...block("spring" + x, x, 1, 1.5, 0.3),
+            impulse: district === 4 ? 10 : 13,
+          })),
     powerUps: [
       { ...block("cream", 3.6, 0.2, 0.8, 1), kind: "whipped_cream_shield" },
     ],

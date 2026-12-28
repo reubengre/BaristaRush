@@ -1,3 +1,7 @@
+import { visibleNodes } from "../src/campaign/CampaignGraph";
+import { SaveManager } from "../src/storage/SaveManager";
+import { score } from "../src/systems/ScoringSystem";
+import { gate } from "../src/rendering/GateScene";
 import { seals, type Seal } from "../src/entities/Boss";
 import { bossAvailable } from "../src/campaign/CampaignGraph";
 import { it, expect } from "vitest";
@@ -89,4 +93,33 @@ it("guards overworld transitions", () => {
   expect(() => m.transition("OVERWORLD")).toThrow();
   m.transition("LEVEL_COMPLETE");
   m.transition("OVERWORLD");
+});
+
+it("keeps all four secret paths out of navigation until the matching second stage exit is saved", () => {
+  let data = "";
+  const store = () => ({
+    getItem: () => data,
+    setItem: (_: string, v: string) => {
+      data = v;
+    },
+  });
+  let save = new SaveManager(store);
+  const visible = () => visibleNodes(save.data.discoveredSecrets);
+  expect(visible()).toHaveLength(16);
+  for (const d of [1, 2, 3, 4]) {
+    const source = graph.find((n) => n.stageNumber === d + "-2")!;
+    const target = graph.find((n) => n.stageNumber === d + "-4")!;
+    expect(source.secretUnlockTarget).toBe(target.id);
+    expect(visible()).not.toContain(target);
+    save.select(target.id);
+    expect(save.data.lastSelectedStageId).not.toBe(target.id);
+    save.record(source.id, score(900, 1, 0, 0, "secret", []));
+    save = new SaveManager(store);
+    expect(visible()).toHaveLength(16 + d);
+    expect(visible()).toContain(target);
+    expect(save.districtName(d)).toBe("District " + d);
+  }
+  expect(gate(save)).not.toMatch(/joel/i);
+  save.see("finale_reveal");
+  expect(gate(save)).toContain("JOEL");
 });

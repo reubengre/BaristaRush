@@ -8,6 +8,7 @@ import type { MapAction } from "../input/GamepadInput";
 import type { Game } from "../core/Game";
 import {
   CampaignGraph as graph,
+  visibleNodes,
   stateOf,
   type StageNode,
 } from "../campaign/CampaignGraph";
@@ -119,6 +120,7 @@ export class OverworldUI {
         ?.click();
       return;
     }
+    const graph = visibleNodes(this.save.data.discoveredSecrets);
     const i = graph.indexOf(stage(this.save.data.lastSelectedStageId));
     this.save.select(
       graph[(i + (action === "next" ? 1 : -1) + graph.length) % graph.length]
@@ -145,6 +147,7 @@ export class OverworldUI {
     const sources = graph.filter((n) => n.secretUnlockTarget === node.id);
     const { records } = this.save.data;
     return [...node.requires.map(stage), ...sources]
+      .filter((s) => visibleNodes(this.save.data.discoveredSecrets).includes(s))
       .map((parent) => {
         const secret = sources.includes(parent);
         const found = secret
@@ -168,8 +171,14 @@ export class OverworldUI {
           ? "Find the secret exit in " +
             sources.map((s) => s.stageNumber).join(" or ")
           : "Clear " +
-            n.requires.map((id) => stage(id).stageNumber).join(" or ")
-      : l.secretExit
+            n.requires
+              .map(stage)
+              .filter((s) =>
+                visibleNodes(this.save.data.discoveredSecrets).includes(s),
+              )
+              .map((s) => s.stageNumber)
+              .join(" or ")
+      : l.secretExit && r.secretCleared
         ? "Find the brass seal and press Down for " +
           stage(n.secretUnlockTarget!).stageNumber
         : n.stageNumber === "4-5"
@@ -187,7 +196,7 @@ export class OverworldUI {
  <dt>Keystone</dt><dd>${pb(r.bestKeystoneScore, r.bestKeystoneTimeTicks)}</dd>
  <dt>Beans</dt><dd>${r.bestBeans} / ${l.totalBeans}</dd>
  <dt>Golden Cups</dt><dd>${r.goldenCupsFound.length} / 3</dd>
- <dt>Exits</dt><dd>${r.standardCleared ? "✓" : "○"} Standard ${l.secretExit ? (r.secretCleared ? "✓" : "○") + " Secret" : ""}</dd></dl>
+ <dt>Exits</dt><dd>${r.standardCleared ? "✓" : "○"} Standard ${r.secretCleared ? "✓ Secret" : ""}</dd></dl>
  <p>${hint}</p>
  <button data-action="launch" ${locked ? "disabled" : ""}>${locked ? "Locked" : "Play Stage ▶"}</button></div></div>`;
   }
@@ -198,7 +207,9 @@ export class OverworldUI {
     const n = stage(lastSelectedStageId),
       totals = this.save.totals();
     const district = districts[n.districtId - 1],
-      nodes = graph.filter((s) => s.districtId === n.districtId);
+      nodes = visibleNodes(this.save.data.discoveredSecrets).filter(
+        (s) => s.districtId === n.districtId,
+      );
     this.root.style.setProperty("--accent", district.accent);
     this.root.innerHTML = `<div class="atlas">
  <header><button data-action="menu">‹ Menu</button><h2>District Map</h2><div>${totals.cleared}/20 cleared · ${totals.cups}/60 cups · ${totals.beans} beans</div></header>
@@ -209,12 +220,12 @@ export class OverworldUI {
  ${nodes
    .map((s) => {
      const status = stateOf(s, records, this.save.data.defeatedBosses);
-     return `<button class="node ${status}" title="${this.save.districtName(s.districtId)} · ${s.stageNumber}" aria-label="${s.stageNumber} ${s.title}, ${status.replace("_", " ")}" aria-pressed="${n === s}" data-select="${s.id}" style="left:${s.mapX}%;top:${s.mapY}%">${cap(status, s.stageNumber)}</button>`;
+     return `<button class="node ${status} ${s.stageNumber.endsWith("-4") ? "found" : ""}" title="${this.save.districtName(s.districtId)} · ${s.stageNumber}" aria-label="${s.stageNumber} ${s.title}, ${status.replace("_", " ")}" aria-pressed="${n === s}" data-select="${s.id}" style="left:${s.mapX}%;top:${s.mapY}%">${cap(status, s.stageNumber)}</button>`;
    })
    .join("")}</div>
  ${this.card(n)}
  </div>
- <footer><button data-action="keys">◆ Keystones · ${activeKeystones.length}/4</button><button data-action="replay" aria-pressed="${this.dialogue.replay}">Replay story · ${this.dialogue.replay ? "On" : "Off"}</button><span>${this.save.sessionOnly ? "Session only · " : ""}Gold paths lead to secret stages</span></footer>
+ <footer><button data-action="keys">◆ Keystones · ${activeKeystones.length}/4</button><button data-action="replay" aria-pressed="${this.dialogue.replay}">Replay story · ${this.dialogue.replay ? "On" : "Off"}</button><span>${this.save.sessionOnly ? "Session only · " : ""}Follow the path to the district lock</span></footer>
  </div>`;
     this.leaderboard.mount(this.root.querySelector(".stage-info")!, n.id);
   }

@@ -175,7 +175,7 @@ export const originalMorningRush: LevelDefinition = {
   goal: { id: "bell", x: 382, y: 0, w: 2, h: 14 },
 };
 
-export const morningRush: LevelDefinition = {
+export const previousMorningRush: LevelDefinition = {
   ...originalMorningRush,
   version: 2,
   secretExit: { id: "tube", x: 200.25, y: 6, w: 1.5, h: 0.5 },
@@ -191,4 +191,15 @@ export const morningRush: LevelDefinition = {
     slab("loft-step", 188, 5.2, 3.5),
     slab("pocket-step", 185, 6.7, 3.5),
   ],
+};
+
+export const morningRush: LevelDefinition = {
+  ...previousMorningRush,
+  kit: "awning_spin",
+  version: 3,
+  theme: "market",
+  secretExit: undefined,
+  hazards: previousMorningRush.hazards.map((h) =>
+    h.type === "steam" ? { ...h, type: "sign", h: 0.9 } : h,
+  ),
 };

@@ -528,3 +528,25 @@
     overflow-wrap: anywhere;
   }
 }
+.routes .found::after {
+  content: "★";
+  position: absolute;
+  right: -4%;
+  top: 0;
+  color: #ffe692;
+  font-size: clamp(15px, 2.4vw, 28px);
+  text-shadow:
+    2px 2px #241b18,
+    0 0 6px #ffc342;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .routes .found::after {
+    animation: twinkle 1.4s steps(4) infinite alternate;
+  }
+  @keyframes twinkle {
+    to {
+      transform: scale(1.25) rotate(15deg);
+      color: #fffcea;
+    }
+  }
+}

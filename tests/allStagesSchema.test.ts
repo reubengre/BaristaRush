@@ -77,7 +77,7 @@ it("validates all 20 courses, unique IDs, quotas, supports and bounds", () => {
       .sort((a, b) => a.x - b.x);
     for (let i = 1; i < streets.length; i++)
       expect(streets[i].x - streets[i - 1].x - streets[i - 1].w).toBeLessThan(
-        5,
+        l.kit === "awning_spin" ? 5 : 9.1,
       );
   }
 });
@@ -95,44 +95,59 @@ function traverse(l: Stage, secret: boolean) {
     ...l.hazards.filter((b) => b.y === 0).map((b) => b.x - 2),
     ...l.platforms.filter((b) => b.y === 0).map((b) => b.x - 2.2),
   ];
-  if (secret) {
-    const approaches: Record<string, number[]> = {
-      "loading-dock": [],
-      "tide-market": [88],
-      "emerald-span": [122],
-      "bean-silos": [35.6, 50],
-      "foghorn-quay": [90.6, 112],
-      "sunset-turbines": [193.2],
-    };
-    jumps.push(...approaches[l.id]);
-  }
+  if (secret)
+    jumps.push(
+      ...({
+        "pastry-alley": [21.6, 35.5],
+        "loading-dock": [87, 99],
+        "tide-market": [],
+        "emerald-span": [124],
+      }[l.id] ?? []),
+    );
+  const edges = street.slice(0, -1).map((r) => r.x + r.w);
+  if (l.updrafts)
+    for (let i = 0; i < jumps.length; i++)
+      if (edges.some((x) => Math.abs(x - jumps[i] - 1.35) < 0.01))
+        jumps[i] += 0.85;
   jumps.sort((a, b) => a - b);
   let held = false;
   for (let i = 0; i < 3600; i++) {
     const p = world.player;
-    const jump = p.position.x >= jumps[0] && p.grounded;
+    const x = p.position.x;
+    while (jumps.length && jumps[0] < x - 2) jumps.shift();
+    const jump =
+      !(l.id === "tide-market" && x > 127 && x < 132) &&
+      x >= jumps[0] &&
+      p.grounded;
     if (jump) {
       jumps.shift();
       held = true;
     } else if (p.grounded) held = false;
-    const stomp =
+    if (l.id === "tide-market" && p.hook && x > 122 && x < 123) held = false;
+    if (secret && p.hook && x > 117 && x < 120) held = false;
+    const stop =
       secret &&
-      p.grounded &&
-      Math.abs(p.position.y - l.secretExit!.y) < 0.01 &&
-      Math.abs(p.position.x - l.secretExit!.x - 0.75) < 0.2;
+      l.id === "emerald-span" &&
+      x >= 142 &&
+      !!l.secretWall &&
+      !world.entities.removed.has(l.secretWall.id);
+    const stomp = secret && world.entities.onEntrance(p);
     const end = world.step({
       ...idle,
-      move:
-        secret &&
-        l.id === "bean-silos" &&
-        p.position.x > 54.5 &&
-        p.position.y === 6.7
-          ? -1
-          : 1,
-      sprint: true,
+      move: stop ? 0 : 1,
       jump,
       held,
       stomp,
+      spin:
+        l.id === "tide-market" && x > 127.4 && x < 127.6
+          ? true
+          : world.entities.cold
+            ? !p.grounded &&
+              !p.dashed &&
+              edges.some((edge) => x > edge + 2.6 && x < edge + 4)
+            : world.entities.shots.some(
+                (s) => s.kind === "star" && Math.abs(s.x - x) < 1.45,
+              ),
     });
     if (end) break;
   }

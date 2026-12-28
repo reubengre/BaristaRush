@@ -2,7 +2,12 @@ import { validReplay } from "../replay/ReplayCodec";
 import type { ReplayData } from "../replay/ReplayTypes";
 import { seals, type Seal, type BossId } from "../entities/Boss";
 import { districts } from "../campaign/Districts";
-import { bossAvailable, gateOpen } from "../campaign/CampaignGraph";
+import {
+  CampaignGraph,
+  visibleNodes,
+  bossAvailable,
+  gateOpen,
+} from "../campaign/CampaignGraph";
 import { scripts, type Scene } from "../story/scripts";
 import { StageRegistry } from "../campaign/StageRegistry";
 import { keystones, type Keystone } from "../campaign/Keystones";
@@ -24,6 +29,7 @@ interface Save {
   defeatedBosses: Seal[];
   campaignComplete: boolean;
   seenCutscenes: Scene[];
+  discoveredSecrets: string[];
   enteredDistricts: number[];
   revealSeen: boolean;
   records: Record<string, StageRecord>;
@@ -42,6 +48,7 @@ function normalize(
     defeatedBosses: [],
     campaignComplete: false,
     seenCutscenes: [],
+    discoveredSecrets: [],
     enteredDistricts: [],
     revealSeen: false,
     records: {},
@@ -93,6 +100,31 @@ function normalize(
         .map((b) => b.id),
     };
   }
+  for (const n of CampaignGraph) {
+    const target = n.secretUnlockTarget;
+    if (!target) continue;
+    const discovered =
+      data.records[n.id].secretCleared ||
+      data.records[target].standardCleared ||
+      (Array.isArray(raw.discoveredSecrets) &&
+        raw.discoveredSecrets.includes(target)) ||
+      (!Array.isArray(raw.discoveredSecrets) &&
+        CampaignGraph.some(
+          (s) =>
+            s.districtId === n.districtId &&
+            raw.records?.[s.id]?.secretCleared === true,
+        ));
+    if (discovered) {
+      data.discoveredSecrets.push(target);
+      data.records[n.id].secretCleared = true;
+    }
+  }
+  if (
+    !visibleNodes(data.discoveredSecrets).some(
+      (n) => n.id === data.lastSelectedStageId,
+    )
+  )
+    data.lastSelectedStageId = "morning-rush-01";
   data.revealSeen = data.seenCutscenes.includes("finale_reveal");
   data.campaignComplete =
     raw.campaignComplete === true &&
@@ -161,6 +193,8 @@ export class SaveManager {
     this.write();
   }
   select(id: string) {
+    if (!visibleNodes(this.data.discoveredSecrets).some((n) => n.id === id))
+      return;
     if (!StageRegistry.has(id)) return;
     this.data.lastSelectedStageId = id;
     this.write();
@@ -234,8 +268,13 @@ export class SaveManager {
     const stage = StageRegistry.get(id);
     if (!stage) return false;
     const record = this.data.records[id];
-    if (run.exitType === "secret") record.secretCleared = true;
-    else record.standardCleared = true;
+    if (run.exitType === "secret") {
+      const target = CampaignGraph.find((n) => n.id === id)?.secretUnlockTarget;
+      if (!target) return false;
+      record.secretCleared = true;
+      if (!this.data.discoveredSecrets.includes(target))
+        this.data.discoveredSecrets.push(target);
+    } else record.standardCleared = true;
     const ranked = run.activeKeystones.length === 0 && run.isRanked;
     const points = ranked ? "bestRankedScore" : "bestKeystoneScore";
     const time = ranked ? "bestRankedTimeTicks" : "bestKeystoneTimeTicks";

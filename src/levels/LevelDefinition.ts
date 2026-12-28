@@ -13,6 +13,14 @@ export type PowerUp = Rect & {
   kind: "double_espresso" | "whipped_cream_shield";
 };
 export interface LevelDefinition {
+  kit?: import("./DistrictMechanics").Mechanic;
+  hooks?: Rect[];
+  scalding?: Rect[];
+  water?: Rect[];
+  loose?: Rect[];
+  updrafts?: Rect[];
+  wind?: Rect[];
+  secretWall?: Rect;
   brass?: Rect[];
   seals?: Rect[];
   vents?: Rect[];

@@ -78,7 +78,7 @@ it("plays recorded drops and rejects new bits in older recordings", () => {
   expect(g.world.player.movement).toBe("Falling");
 });
 it.each(["mug", "boiler", "crab", "sentinel"])(
-  "keeps %s patrols bounded and vulnerable to spin",
+  "keeps %s patrols bounded with district armor",
   (kind) => {
     const level = stages.find((s) =>
       s.level.enemies.some((e) => e.type === kind),
@@ -95,8 +95,14 @@ it.each(["mug", "boiler", "crab", "sentinel"])(
       expect(e.x).toBeLessThanOrEqual(e.patrolMaxX);
     }
     if (kind !== "mug") expect(speeds.size).toBeGreaterThan(1);
+    w.tick = 55;
     w.player = new Player({ x: e.x - 0.4, y: e.y });
     w.step({ ...idle, spin: true });
+    if (kind !== "mug") {
+      expect(e.launch).toBeUndefined();
+      expect(w.entities.stomps).toBe(0);
+      return;
+    }
     expect(e.launch?.direction).toBe(1);
     expect(w.entities.stomps).toBe(1);
   },

@@ -143,7 +143,8 @@ it("freezes on the exact 4 HP step, even during a catch-up frame", () => {
   b.hp = 5;
   b.mode = "open";
   p.grounded = false;
-  p.position = { x: 7, y: 3.04 };
+  p.position = { x: 7, y: b.weakY + 0.04 };
+  p.movement = "SpinJump";
   p.velocity.y = -10;
   g.frame(100);
   expect(order).toEqual([

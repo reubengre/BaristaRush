@@ -1,3 +1,4 @@
+import { halo } from "./TraversalScene";
 import { vents, type Boss, type Attack } from "../entities/Boss";
 import { Pixels, ink, ivory, gold, jade, pine } from "./Pixels";
 import { unit } from "./CameraController";
@@ -233,7 +234,86 @@ export function drawBoss(
       );
     }
   }
-  if (b.mode === "open" || (b.mode === "warning" && b.spec.id !== "joel"))
+  if (b.spec.id === "crate" && b.mode !== "stunned") {
+    for (const side of [-1, 1])
+      sprite(
+        "hover" + f,
+        () => {
+          const a = new Pixels(16, 11);
+          a.frame(1, 0, 14, 5, iron);
+          a.box(3, 4, 10, 3, teal);
+          a.box(5, 6, 6, 2 + f, ivory);
+          return a;
+        },
+        x + side * 18,
+        y - 4,
+        5,
+      );
+  }
+  if (b.spec.id === "express") {
+    sprite(
+      "boiler-spikes",
+      () => {
+        const a = new Pixels(38, 10);
+        for (let x = 4; x < 38; x += 9)
+          for (let i = 0; i < 8; i++)
+            a.box(x - (i >> 1), i, 1 + (i >> 1) * 2, 1, i < 3 ? ivory : red);
+        a.frame(0, 7, 38, 3, brass);
+        return a.outline();
+      },
+      x,
+      top - 3,
+      5,
+    );
+  }
+  if (
+    b.spec.id !== "siren" &&
+    (b.mode === "open" || b.windup || b.missile?.id === "return")
+  ) {
+    const cx = b.spec.id === "express" ? b.valveX * unit : x;
+    const cy = b.weakY * unit;
+    const color = b.windup ? red : f % 2 ? teal : gold;
+    sprite(
+      "valve" + color + f,
+      () => halo(f, color, 12 + f),
+      cx,
+      cy - 14 - f,
+      6,
+    );
+    const kind =
+      b.spec.id === "express"
+        ? "valve"
+        : b.attack === "clap"
+          ? "clasp"
+          : "glass";
+    sprite(
+      "target" + kind,
+      () => {
+        const a = new Pixels(22, 19);
+        if (kind === "valve") {
+          rivet(a, 11, 9, 9);
+          a.frame(2, 6, 18, 6, teal);
+          a.box(5, 7, 11, 1, ivory);
+        } else if (kind === "clasp") {
+          a.frame(0, 4, 22, 10, brass);
+          a.frame(4, 1, 14, 16, gold);
+          a.frame(7, 4, 8, 10, jade);
+          a.box(8, 5, 3, 4, ivory);
+        } else {
+          a.frame(1, 1, 20, 17, gold);
+          a.frame(3, 3, 16, 13, teal);
+          for (let i = 3; i < 16; i++)
+            a.box(10 + Math.sin(i * 0.7) * 3, i, 2, 1, ink);
+          a.box(4, 4, 4, 2, ivory);
+        }
+        return a;
+      },
+      cx,
+      cy - 9,
+      6,
+    );
+  }
+  if (b.spec.id === "siren" && (b.mode === "open" || b.mode === "warning"))
     sprite(
       "lid" + b.mode + f,
       () => {
@@ -252,6 +332,23 @@ export function drawBoss(
     const w = Math.round(r.w * unit),
       h = Math.max(4, Math.round(r.h * unit)),
       cx = (r.x + r.w / 2) * unit;
+    if (r.id === "flood")
+      for (let i = 0; i < 14; i++) {
+        sprite(
+          "bubble" + (i % 3),
+          () => {
+            const a = new Pixels(10, 10);
+            a.oval(5, 5, 2 + (i % 3), 2 + (i % 3), brass);
+            a.box(4, 3, 2, 2, ivory);
+            return a.outline();
+          },
+          12 + 24 * i,
+          h - 6 + ((i * 3 + f * 2) % 8),
+          6,
+        );
+      }
+    if (r.id === "mirror")
+      sprite("parry-star" + f, () => halo(f, gold), cx, r.y * unit - 4, 6);
     if (b.attack === "claw")
       for (let i = 0; i < 12; i++)
         sprite(
@@ -274,6 +371,20 @@ export function drawBoss(
     );
   }
   if (b.mode !== "warning" || !tick) return;
+  sprite(
+    "telegraph" + Math.floor((48 * b.ticks) / b.warning),
+    () => {
+      const a = new Pixels(52, 6);
+      a.frame(0, 0, 52, 6, iron);
+      a.box(2, 2, Math.floor((48 * b.ticks) / b.warning), 2, gold);
+      return a;
+    },
+    x,
+    top + 4,
+    6,
+  );
+  if (b.attack === "mirror")
+    sprite("parry-ring" + f, () => halo(f, gold), b.aim * unit, 7 * unit, 6);
   if (b.attack === "crash") {
     const pulse = reduced ? 0 : Math.floor(b.ticks / 3) % 4;
     sprite(
@@ -308,9 +419,7 @@ export function drawBoss(
           : b.attack === "cups"
             ? [1, 4, 7]
             : b.attack === "cargo"
-              ? b.phase === 1
-                ? [2.45, 4.05, 5.65]
-                : [3, 11]
+              ? [2, 4, 10]
               : [1, 3, 5, 9, 11, 13];
   for (const m of marks)
     sprite(

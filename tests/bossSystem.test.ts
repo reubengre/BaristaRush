@@ -37,30 +37,34 @@ for (const level of Object.values(arenas)) {
           (leap && b.hp !== 2) ||
           (att && b.attack === "sweep" && b.ticks === 9);
       } else if (id === "express") {
+        target = att && b.attack === "valves" && b.ticks < 66 ? 9 : 7;
         jump =
-          (att && (b.ticks === 67 || (b.attack === "jets" && b.ticks === 7))) ||
-          (open && p.grounded);
-        if (b.attack === "valves" && att && b.ticks < 65) target = 9;
-        spin =
-          open &&
-          !p.grounded &&
-          !p.dashed &&
-          y > 1.8 &&
-          Math.abs(target - x) < 3.25;
-        stomp = open && p.dashed && Math.abs(target - x) < 0.65;
+          att && (b.ticks === 67 || (b.attack === "jets" && b.ticks === 7));
+        if (open) {
+          target = b.valveX;
+          jump = p.grounded && Math.abs(x - target) < 4;
+          spin = !p.grounded && y > 0.35 && y < 1 && !p.dashed;
+        }
       } else if (id === "crate") {
-        target = open && p.spring && (y > 4.8 || p.dashed) ? 7 : 0.7;
-        jump = p.grounded && x < 3.3;
-        spin = open && p.spring && !p.dashed && x > 3.8 && y > 4.8;
+        spin = open && !b.missile;
+        target = b.attack === "claw" ? 1 : 4;
+        jump = false;
+      } else if (b.phase === 1) {
+        target = open && b.attack === "clap" ? 7 : 4;
+        spin = open && b.attack === "clap" && p.grounded;
+        jump = att && b.attack === "clap" && b.ticks === 11;
+      } else if (b.phase === 2) {
+        target = 4;
+        jump =
+          p.grounded &&
+          (y < 1 || (att && b.attack === "siren sweep" && b.ticks === 6));
+        if (open && !b.missile) {
+          jump = p.grounded;
+          stomp = y > 3.5 && p.movement !== "ButtStomp";
+        }
       } else {
-        target = open
-          ? 7
-          : b.attack === "mirror" && b.fromLeft
-            ? b.target < 3.8
-              ? 4.85
-              : 2.35
-            : 4;
-        jump = p.grounded && (y < 1 || open);
+        target = 4;
+        spin = att && b.attack === "mirror" && b.ticks === 9;
       }
       const dx = target - x - p.velocity.x * 0.06;
       const result = w.step({
@@ -79,6 +83,9 @@ for (const level of Object.values(arenas)) {
     }
     expect(b.hp, JSON.stringify({ tick: w.tick, b, p })).toBe(0);
     expect(b.defeated).toBe(true);
+    expect(health).toEqual(
+      Array.from({ length: spec.hp + 1 }, (_, i) => spec.hp - i),
+    );
     if (id === "siren") {
       expect(health).toEqual([3, 2, 1, 0]);
       let raw = "";
@@ -133,58 +140,55 @@ it.each(Object.values(arenas))(
     expect(run()).toEqual(run());
   },
 );
-it("needs the correct move on an open hatch, never on a guarded one", () => {
-  for (const [id, hp] of [
-    ["siren", 3],
-    ["express", 4],
-    ["crate", 5],
-    ["joel", 6],
-  ] as const) {
+it.each(["express", "crate", "joel"] as const)(
+  "rejects direct dives on %s armor with a clink",
+  (id) => {
     const b = new Boss(arenas[id].boss!);
-    expect(b.hp).toBe(hp);
-    if (id === "crate") b.phase = 2;
-    const land = (correct: boolean) => {
-      const p = new Player({ x: b.body.x + 1, y: b.body.h + 0.1 });
-      p.position.y -= 0.2;
-      p.velocity.y = -12;
-      p.movement = id === "siren" && correct ? "SpinJump" : "ButtStomp";
-      p.spring = p.dashed = correct;
-      stepBoss(b, p);
-      return p;
-    };
-    expect(land(true).movement).toBe("Dead");
-    expect(b.hp).toBe(hp);
     b.mode = "open";
-    if (id === "siren") b.body.h = 1.56;
-    if (id !== "joel" && id !== "siren") {
-      land(false);
-      expect(b.hp).toBe(hp);
-    }
-    expect(land(true).velocity.y).toBeGreaterThan(0);
-    expect(b.hp).toBe(hp - 1);
-  }
-});
-it("supplies three temporary stairs and removes them at the crane shift", () => {
-  const b = new Boss(arenas.crate.boss!),
-    p = new Player({ x: 7, y: 9 });
-  while (b.mode !== "open") stepBoss(b, p);
-  expect(b.crates.map((c) => c.x)).toEqual([1.7, 3.3, 4.9]);
-  b.hp = 3;
-  p.previous.y = 4;
-  p.position.y = 3.6;
-  p.velocity.y = -8;
+    const p = new Player({ x: b.body.x + 1, y: b.weakY + 0.1 });
+    if (id !== "joel") p.position.y = p.previous.y = b.body.h + 0.1;
+    p.position.y -= 0.2;
+    p.velocity.y = -10;
+    p.dashed = true;
+    p.movement = "ButtStomp";
+    stepBoss(b, p);
+    expect(b.hp).toBe(b.spec.hp);
+    expect(p.spark).toBe(10);
+    expect(p.velocity.y).toBeGreaterThan(0);
+  },
+);
+it("opens the side valve exactly 90 ticks after the slam", () => {
+  const b = new Boss(arenas.express.boss!),
+    p = new Player({ x: 7, y: 10 });
+  while (!b.windup) stepBoss(b, p);
+  expect(b.body.x).toBe(2);
+  for (let i = 0; i < 89; i++) stepBoss(b, p);
+  expect(b.mode).toBe("attack");
   stepBoss(b, p);
-  expect(b.phase).toBe(2);
-  expect(b.crates).toEqual([]);
+  expect(b.mode).toBe("open");
+});
+it("opens the cockpit only after dropping three crates", () => {
+  const b = new Boss(arenas.crate.boss!),
+    p = new Player({ x: 4, y: 10 });
+  while (b.mode !== "open") stepBoss(b, p);
+  expect(b.crates).toHaveLength(3);
+  p.previous.y = 1;
+  p.position.y = 0.8;
+  p.velocity.y = -28;
+  p.movement = "ButtStomp";
+  stepBoss(b, p);
+  expect(b.missile?.id).toBe("bean");
+  for (let i = 0; i < 18; i++) stepBoss(b, p);
+  expect(b.hp).toBe(4);
 });
 it("has a complete cathedral deck and a four-beat crash sequence", () => {
   const w = new World(arenas.joel),
     l = w.level;
   expect(
-    [l.vents, l.seals, l.awnings, l.brass, l.roofs, l.pads].map(
+    [l.vents, l.seals, l.awnings, l.brass, l.roofs, l.hooks].map(
       (xs) => xs?.length,
     ),
-  ).toEqual([3, 2, 2, 2, 3, 4]);
+  ).toEqual([3, 2, 2, 2, 3, 2]);
   const b = w.boss!;
   b.phase = 3;
   expect(b.pattern).toEqual(["mirror", "mirror", "mirror", "mirror", "crash"]);
@@ -258,4 +262,24 @@ it("keeps the open side dangerous and counts down all 52 stunned ticks", () => {
   }
   expect(b.mode).toBe("warning");
   expect(b.invulnerableTicks).toBe(0);
+});
+it("times the tail clasp from the clap and keeps the crown armored without a parry", () => {
+  const b = new Boss(arenas.joel.boss!),
+    p = new Player({ x: 1, y: 13 });
+  while (b.mode !== "open") stepBoss(b, p);
+  expect(b.attack).toBe("clap");
+  for (let t = 0; t < 89; t++) stepBoss(b, p);
+  expect(b.mode).toBe("open");
+  stepBoss(b, p);
+  expect(b.mode).toBe("warning");
+  b.hp = 2;
+  b.phase = 3;
+  b.index = 0;
+  p.position = { x: 7, y: 2.9 };
+  p.previous = { x: 7, y: 3.1 };
+  p.velocity.y = -10;
+  p.movement = "SpinJump";
+  stepBoss(b, p);
+  expect(b.hp).toBe(2);
+  expect(p.spark).toBe(10);
 });

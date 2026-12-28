@@ -1,7 +1,9 @@
+import { phaseKit } from "../levels/DistrictMechanics";
+import { airflow, swing, projectiles } from "../systems/Traversal";
 import { Boss } from "../entities/Boss";
 import { stepBoss } from "../systems/BossSystem";
 import { rulesFor, type Keystone, type Rules } from "../campaign/Keystones";
-import { Entities } from "../systems/EntitySystem";
+import { clink, Entities } from "../systems/EntitySystem";
 import { physics as c, dt } from "../config/physics";
 import type { InputFrame } from "../input/InputManager";
 import type { LevelDefinition, Point, Rect } from "../levels/LevelDefinition";
@@ -15,6 +17,14 @@ export class Player {
   facing: 1 | -1 = 1;
   tier: 1 | 2 | 3 = 1;
   espresso = 0;
+  spark = 0;
+  carried?: Rect;
+  action = false;
+  parry = 0;
+  hook?: Rect;
+  arc = 0;
+  swingSide = 1;
+  released = false;
   dash = 0;
   dashed = false;
   spring = false;
@@ -40,13 +50,20 @@ export class Player {
 function launch(p: Player) {
   p.dashed = p.spring = false;
   p.wall = 0;
+  p.released = false;
   p.movement = p.spinBuffered ? "SpinJump" : "Jumping";
   p.velocity.y = p.spinBuffered ? c.spin : c.jump;
   p.grounded = false;
   p.cut = false;
   p.coyote = p.buffer = 0;
 }
-function move(p: Player, i: InputFrame, entities: Entities, autoRun: boolean) {
+function move(
+  p: Player,
+  i: InputFrame,
+  entities: Entities,
+  autoRun: boolean,
+  tick: number,
+) {
   const c = entities.rules.physics;
   const v = p.velocity;
   p.previous = { ...p.position };
@@ -56,7 +73,7 @@ function move(p: Player, i: InputFrame, entities: Entities, autoRun: boolean) {
     p.wall = p.wallSide = 0;
     p.dashed = p.spring = false;
   }
-  if (p.dash && !--p.dash) v.x = p.facing * 4;
+  if (p.dash && !--p.dash) v.x = p.facing * (entities.kit ? 10 : 4);
   if (p.wall > 0) {
     if (i.jump) {
       v.x = -p.wallSide * 8;
@@ -77,7 +94,7 @@ function move(p: Player, i: InputFrame, entities: Entities, autoRun: boolean) {
     !i.stomp &&
     p.movement !== "ButtStomp"
   ) {
-    p.dash = p.overdrive ? 14 : 9;
+    p.dash = p.overdrive ? 14 : entities.kit ? 16 : 9;
     p.dashed = true;
     p.buffer = p.coyote = 0;
     if (i.move) p.facing = i.move > 0 ? 1 : -1;
@@ -137,6 +154,7 @@ function move(p: Player, i: InputFrame, entities: Entities, autoRun: boolean) {
       v.y > 0 ? c.rise : p.movement === "SpinJump" ? c.spinFall : c.fall;
     v.y = Math.max(-c.maxFall, v.y - gravity * dt);
   }
+  airflow(p, i, entities, tick);
   const supported = p.grounded;
   // Only ignore the current support for the first descending step. Once
   // below its top, the normal sweeps catch even closely stacked ledges.
@@ -151,7 +169,7 @@ function move(p: Player, i: InputFrame, entities: Entities, autoRun: boolean) {
   );
   if (
     !p.grounded &&
-    entities.caramel &&
+    entities.wallEnabled &&
     i.move &&
     !p.dash &&
     v.y < 0 &&
@@ -230,8 +248,33 @@ export class World {
     const prior = p.movement;
     // Use the stance at the button edge. A stomp landing is not a Down press.
     if (input.stomp && !input.jump && !input.spin) this.entities.enterSecret(p);
-    if (this.boss) this.entities.crates = this.boss.crates;
-    move(p, input, this.entities, this.autoRun);
+    const e = this.entities;
+    if (p.spark) p.spark--;
+    if (p.parry && !--p.parry) clink(p);
+    p.action = input.spin;
+    if (this.boss) {
+      e.crates = this.boss.crates;
+      if (this.level.kit === "finale_cycle") e.kit = phaseKit(this.boss.phase);
+    }
+    if (e.kit && e.kit !== "awning_spin" && input.spin) {
+      if (e.kit === "wind_parry") p.parry = 13;
+      else if (
+        e.kit === "vent_dash" &&
+        (p.grounded || p.dashed || p.movement === "ButtStomp")
+      )
+        clink(p);
+      else if (
+        e.kit === "hook_crate" &&
+        !p.carried &&
+        ![...e.crates, ...(this.level.loose ?? [])].some(
+          (c) => Math.abs(c.x + 0.5 - p.position.x) < 1.5,
+        )
+      )
+        clink(p);
+      if (!e.cold || p.grounded || p.dashed) input = { ...input, spin: false };
+    }
+    if (!swing(p, input, e)) move(p, input, e, this.autoRun, this.tick);
+    projectiles(e, p, this.tick);
     if (prior !== "SpinJump" && p.movement === "SpinJump")
       p.spinStart = this.tick - 1;
     this.entities.advance(p, this.tick);
@@ -239,9 +282,20 @@ export class World {
       p.movement = "Dead";
       return "DEAD";
     }
-    return (
+    const result =
       this.entities.contacts(p, this.tick) ??
-      (this.boss && stepBoss(this.boss, p))
-    );
+      (this.boss && stepBoss(this.boss, p));
+    if (
+      this.boss &&
+      this.level.kit === "finale_cycle" &&
+      e.kit !== phaseKit(this.boss.phase)
+    ) {
+      e.kit = phaseKit(this.boss.phase);
+      p.hook = p.carried = undefined;
+      p.wall = p.dash = p.parry = 0;
+      p.spring = p.dashed = false;
+      e.crates = [];
+    }
+    return result;
   }
 }

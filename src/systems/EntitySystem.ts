@@ -1,9 +1,14 @@
+import type { Missile } from "./Traversal";
 import type { Rules } from "../campaign/Keystones";
 import { dt, physics as c } from "../config/physics";
 import type { Player } from "../simulation/World";
 import { above, crosses } from "../simulation/Collision";
 import type { LevelDefinition, Rect } from "../levels/LevelDefinition";
 import { score, type Result } from "./ScoringSystem";
+
+export function clink(p: Player) {
+  if (!p.spark) p.spark = 10;
+}
 
 export function bounce(p: Player, y: number, speed: number) {
   p.dashed = false;
@@ -40,7 +45,15 @@ export class Entities {
   checkpoint = false;
   result?: Result;
   enemies;
-  cold: boolean;
+  kit: LevelDefinition["kit"];
+  shots: Missile[] = [];
+  private oldDash: boolean;
+  get cold() {
+    return this.kit ? this.kit === "vent_dash" : this.oldDash;
+  }
+  get wallEnabled() {
+    return this.kit ? this.kit === "wind_parry" : this.caramel;
+  }
   caramel: boolean;
   crates: Rect[] = [];
   private blocks: LevelDefinition["platforms"];
@@ -58,12 +71,19 @@ export class Entities {
     private spinAttack: boolean,
     private powers = true,
   ) {
+    this.kit = level.kit === "finale_cycle" ? "awning_spin" : level.kit;
     this.caramel =
-      powers && (level.theme === "docks" || level.theme === "spire");
-    this.cold = this.caramel || (powers && level.theme === "roastery");
+      !level.kit &&
+      powers &&
+      (level.theme === "docks" || level.theme === "spire");
+    this.oldDash = this.caramel || (powers && level.theme === "roastery");
     this.blocks = [
       ...level.platforms,
-      ...(this.caramel ? (level.brass ?? []) : []),
+      ...(this.caramel ||
+      this.kit === "wind_parry" ||
+      level.kit === "finale_cycle"
+        ? (level.brass ?? [])
+        : []),
     ];
 
     this.enemies = level.enemies.map((e) => ({
@@ -93,7 +113,9 @@ export class Entities {
         return;
       }
     }
-    for (const b of this.crates.length ? [...roofs, ...this.crates] : roofs) {
+    for (const b of !this.kit && this.crates.length
+      ? [...roofs, ...this.crates]
+      : roofs) {
       if (
         (dropTop !== undefined && Math.abs(b.y + b.h - dropTop) < 1e-6) ||
         !descendingOn(b)
@@ -118,6 +140,7 @@ export class Entities {
         p.grounded = true;
       }
     }
+    if (this.kit && this.kit !== "awning_spin") return;
     for (const a of awnings) {
       if (!descendingOn(a)) continue;
       const boost = p.overdrive ? 5 : this.caramel ? 2 : 0;
@@ -138,6 +161,7 @@ export class Entities {
     const hatch = this.level.secretExit;
     return (
       !!hatch &&
+      (!this.level.secretWall || this.removed.has(this.level.secretWall.id)) &&
       !hatch.legacyStomp &&
       p.grounded &&
       Math.abs(p.position.y - hatch.y) < 1e-6 &&
@@ -205,7 +229,7 @@ export class Entities {
       p.tier = power.kind === "double_espresso" ? 2 : 3;
       p.espresso = p.tier === 2 ? c.espresso : 0;
     }
-    if (this.powers)
+    if (this.powers && !this.kit)
       for (const pad of l.pads ?? []) {
         if (!hit(pad) || this.compressed.has(pad.id)) continue;
         this.compressed.set(pad.id, pad.kind === "dash" ? 45 : 480);
@@ -216,7 +240,10 @@ export class Entities {
         p.dashed = false;
       }
     if (l.checkpoint && hit(l.checkpoint)) this.checkpoint = true;
-    const spinning = this.spinAttack && p.movement === "SpinJump";
+    const spinning =
+      (!this.kit || this.kit === "awning_spin") &&
+      this.spinAttack &&
+      p.movement === "SpinJump";
     for (const e of this.enemies) {
       if (this.removed.has(e.id)) continue;
       // The arm sweep reaches beyond the body, with no extra vertical reach.
@@ -234,6 +261,20 @@ export class Entities {
         p.previous.y > p.position.y &&
         relativeX > -c.width / 2 &&
         relativeX < e.w + c.width / 2;
+      if (this.kit && this.kit !== "awning_spin") {
+        if (this.cold && p.dash) {
+          this.removed.add(e.id);
+          this.stomps++;
+          continue;
+        }
+        if (stomp || p.movement === "SpinJump" || p.action) {
+          clink(p);
+          bounce(p, top, 9);
+          continue;
+        }
+        damage(p);
+        continue;
+      }
       if (stomp || spinning) {
         this.removed.add(e.id);
         this.stomps++;

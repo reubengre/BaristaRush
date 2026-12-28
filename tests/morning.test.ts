@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { level as alley } from "../src/levels/district1/pastry-alley";
 import { morningRush as level } from "../src/levels/morningRush";
 import { World } from "../src/simulation/World";
 import { Game } from "../src/core/Game";
@@ -7,8 +8,8 @@ import { score } from "../src/systems/ScoringSystem";
 import { InputManager } from "../src/input/InputManager";
 import { crosses } from "../src/simulation/Collision";
 const idle = new InputManager().sample();
-function at(x: number, y = 0) {
-  const w = new World(level);
+function at(x: number, y = 0, stage = level) {
+  const w = new World(stage);
   w.player.position = { x, y };
   w.player.grounded = y === 0;
   if (y > 0) w.player.movement = "Falling";
@@ -27,7 +28,6 @@ it("pins quotas, distinct IDs and level boundaries", () => {
     l.grate!,
     l.checkpoint!,
     l.goal,
-    l.secretExit!,
   ].map((b) => b.id);
   expect(ids.every(Boolean)).toBe(true);
   expect(new Set(ids).size).toBe(ids.length);
@@ -38,7 +38,7 @@ it("pins quotas, distinct IDs and level boundaries", () => {
   for (const c of l.collectibles)
     expect(l.acts.filter((a) => c.x >= a.x).at(-1)?.act).toBe(c.act);
   expect(l.checkpoint!.spawn.x).toBeGreaterThanOrEqual(l.acts[1].x);
-  expect(l.secretExit!.x).toBeLessThan(l.acts[2].x);
+  expect(l.secretExit).toBeUndefined();
   expect(l.goal.x).toBeGreaterThan(l.acts[2].x);
 });
 it("consumes each pickup once, then clears the run on restart", () => {
@@ -234,8 +234,8 @@ it("keeps hazards dangerous and spin reach local", () => {
 });
 
 it("requires a fresh grounded Down press on the seal", () => {
-  const { x, y, w } = level.secretExit!;
-  const game = at(x + w / 2, y);
+  const { x, y, w } = alley.secretExit!;
+  const game = at(x + w / 2, y, alley);
   game.player.grounded = true;
   game.player.movement = "Grounded";
   expect(game.step(idle)).toBeUndefined();
@@ -244,8 +244,8 @@ it("requires a fresh grounded Down press on the seal", () => {
   expect(game.entities.result?.exitType).toBe("secret");
 });
 it("keeps a stomp, a drop and a nearby Down press separate from entry", () => {
-  const { x, y, w } = level.secretExit!;
-  const game = at(x + w / 2, y + 1);
+  const { x, y, w } = alley.secretExit!;
+  const game = at(x + w / 2, y + 1, alley);
   game.step({ ...idle, stomp: true });
   for (let n = 0; n < 20; n++) game.step(idle);
   expect(game.entities.result).toBeUndefined();
@@ -253,7 +253,7 @@ it("keeps a stomp, a drop and a nearby Down press separate from entry", () => {
   game.step({ ...idle, stomp: true, jump: true, drop: true });
   expect(game.player.movement).toBe("Falling");
   expect(game.entities.result).toBeUndefined();
-  const nearby = at(x - 0.1, y);
+  const nearby = at(x - 0.1, y, alley);
   nearby.player.grounded = true;
   expect(nearby.step({ ...idle, stomp: true })).toBeUndefined();
 });
