@@ -1,6 +1,9 @@
 import type { Game } from "../core/Game";
 import type { SaveManager } from "../storage/SaveManager";
-import { LeaderboardClient } from "../leaderboard/LeaderboardClient";
+import {
+  DEFAULT_LEADERBOARD_URL,
+  LeaderboardClient,
+} from "../leaderboard/LeaderboardClient";
 import { cleanName, type Board } from "../leaderboard/LeaderboardTypes";
 import type { Result } from "../systems/ScoringSystem";
 import type { GhostKind, GhostMode } from "../replay/ReplayTypes";
@@ -9,7 +12,9 @@ import { time } from "./ResultsUI";
 import "./leaderboard.css";
 
 export class LeaderboardPanel {
-  private client = new LeaderboardClient(import.meta.env.VITE_LEADERBOARD_URL);
+  private client = new LeaderboardClient(
+    import.meta.env.VITE_LEADERBOARD_URL || DEFAULT_LEADERBOARD_URL,
+  );
   private mode: GhostMode = "Auto";
   constructor(
     game: Game,

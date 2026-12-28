@@ -6,6 +6,7 @@ import {
   type Board,
   type Submission,
 } from "./LeaderboardTypes";
+export const DEFAULT_LEADERBOARD_URL = "https://baristarush.reuben-gr.workers.dev";
 export class LeaderboardClient {
   private memory = new Map<string, Board>();
   private revision = new Map<string, number>();

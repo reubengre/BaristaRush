@@ -1,5 +1,5 @@
 import { it, expect, vi, afterEach } from "vitest";
-import { LeaderboardClient } from "../src/leaderboard/LeaderboardClient";
+import { DEFAULT_LEADERBOARD_URL, LeaderboardClient } from "../src/leaderboard/LeaderboardClient";
 import { RULESET_VERSION } from "../src/replay/ReplayTypes";
 import { scriptedRun } from "./scriptedRun";
 import { insert, validate } from "../worker/src/validate";
@@ -164,4 +164,11 @@ it("handles OPTIONS CORS for GitHub Pages, 415 non-JSON, base64 newlines, and tr
 
   const client = new LeaderboardClient("  https://relay.test/  ");
   expect(client.url).toBe("https://relay.test");
+});
+
+it("exposes the deployed Cloudflare Worker as DEFAULT_LEADERBOARD_URL while keeping empty string local", () => {
+  expect(DEFAULT_LEADERBOARD_URL).toBe(
+    "https://baristarush.reuben-gr.workers.dev",
+  );
+  expect(new LeaderboardClient("").url).toBe("");
 });
