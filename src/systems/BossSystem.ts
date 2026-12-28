@@ -229,9 +229,10 @@ export function stepBoss(b: Boss, p: Player) {
   const lid = b.mode === "open" ? b.spec.lid : undefined;
   const fall = p.previous.y - p.position.y;
   const t = fall > 0 ? Math.max(0, (p.previous.y - top) / fall) : 0;
-  const feet = lid
-    ? { x: p.previous.x + t * (p.position.x - p.previous.x), y: top }
-    : p.position;
+  const feet =
+    lid || tail
+      ? { x: p.previous.x + t * (p.position.x - p.previous.x), y: top }
+      : p.position;
   if (
     b.mode === "open" &&
     p.velocity.y < 0 &&
@@ -239,7 +240,9 @@ export function stepBoss(b: Boss, p: Player) {
     p.position.y <= top &&
     above(feet, box)
   ) {
-    const valid = b.spec.id === "siren" || (tail && p.movement === "SpinJump");
+    const valid =
+      b.spec.id === "siren" ||
+      (tail && (p.movement === "SpinJump" || p.movement === "Falling"));
     bounce(p, top, 12);
     if (!valid) {
       clink(p);
@@ -249,9 +252,18 @@ export function stepBoss(b: Boss, p: Player) {
   }
   if (b.spec.id !== "siren" && crosses(p.previous, p.position, box)) {
     if (p.velocity.y < 0 && p.previous.y >= top - 0.1) {
-      bounce(p, top, 10);
-      clink(p);
-      return;
+      const valid = tail && p.movement !== "ButtStomp";
+      bounce(p, top, valid ? 12 : 10);
+      if (!valid) {
+        clink(p);
+        return;
+      }
+      return hit(b);
+    }
+    if (tail && p.movement === "SpinJump") {
+      bounce(p, top, 12);
+      p.velocity.x = p.position.x < box.x + 1 ? -7 : 7;
+      return hit(b);
     }
     if (
       p.action ||

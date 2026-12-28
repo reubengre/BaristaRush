@@ -52,7 +52,9 @@ export function arena(
         : district === 4
           ? [
               block("west-walk", 2, 1.7, 3, 0.3),
+              block("west-loft", 4.5, 3.2, 1.5, 0.3),
               block("choir", 5.5, 4.7, 3, 0.3),
+              block("east-loft", 8.0, 3.2, 1.5, 0.3),
               block("east-walk", 9, 1.7, 3, 0.3),
             ]
           : [],
@@ -74,6 +76,22 @@ export function arena(
           })),
     powerUps: [
       { ...block("cream", 3.6, 0.2, 0.8, 1), kind: "whipped_cream_shield" },
+      ...(district === 4
+        ? [
+            {
+              ...block("cream-west", 2.6, 2.2, 0.8, 1),
+              kind: "whipped_cream_shield" as const,
+            },
+            {
+              ...block("cream-east", 10.6, 2.2, 0.8, 1),
+              kind: "whipped_cream_shield" as const,
+            },
+            {
+              ...block("cream-choir", 6.6, 5.2, 0.8, 1),
+              kind: "whipped_cream_shield" as const,
+            },
+          ]
+        : []),
     ],
     acts: [],
     collectibles: [],

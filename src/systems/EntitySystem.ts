@@ -225,6 +225,7 @@ export class Entities {
     }
     for (const power of l.powerUps) {
       if (this.removed.has(power.id) || !hit(power)) continue;
+      if (power.kind === "whipped_cream_shield" && p.tier === 3) continue;
       this.removed.add(power.id);
       p.tier = power.kind === "double_espresso" ? 2 : 3;
       p.espresso = p.tier === 2 ? c.espresso : 0;

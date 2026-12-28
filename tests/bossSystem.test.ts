@@ -188,7 +188,7 @@ it("has a complete cathedral deck and a four-beat crash sequence", () => {
     [l.vents, l.seals, l.awnings, l.brass, l.roofs, l.hooks].map(
       (xs) => xs?.length,
     ),
-  ).toEqual([3, 2, 2, 2, 3, 2]);
+  ).toEqual([3, 2, 2, 2, 5, 2]);
   const b = w.boss!;
   b.phase = 3;
   expect(b.pattern).toEqual(["mirror", "mirror", "mirror", "mirror", "crash"]);
@@ -282,4 +282,132 @@ it("times the tail clasp from the clap and keeps the crown armored without a par
   stepBoss(b, p);
   expect(b.hp).toBe(2);
   expect(p.spark).toBe(10);
+});
+
+it("spawns pickupable shields in Joel's arena that are preserved until needed", () => {
+  const w = new World(arenas.joel);
+  const shields = w.level.powerUps.filter(
+    (p) => p.kind === "whipped_cream_shield",
+  );
+  expect(shields.length).toBeGreaterThanOrEqual(4);
+  const westShield = shields.find((p) => p.id.endsWith("cream-west"))!;
+  expect(westShield).toBeDefined();
+
+  // Spawn shield grants tier 3 on tick 1.
+  w.step({
+    move: 0,
+    held: false,
+    jump: false,
+    spin: false,
+    stomp: false,
+    sprint: false,
+  });
+  expect(w.player.tier).toBe(3);
+
+  // Touching another shield while already shielded does not consume it.
+  w.player.position = { x: westShield.x + 0.4, y: 2.0 };
+  w.player.previous = { x: westShield.x + 0.4, y: 2.0 };
+  w.entities.contacts(w.player, w.tick);
+  expect(w.entities.removed.has(westShield.id)).toBe(false);
+
+  // After losing the shield (tier 1), picking up westShield restores tier 3.
+  w.player.tier = 1;
+  w.entities.contacts(w.player, w.tick);
+  expect(w.entities.removed.has(westShield.id)).toBe(true);
+  expect(w.player.tier).toBe(3);
+});
+
+it("makes Joel's top choir platform reachable via the intermediate loft platforms", () => {
+  const l = arenas.joel;
+  const roofs = l.roofs;
+  const west = roofs.find((r) => r.id.endsWith("west-walk"))!;
+  const westLoft = roofs.find((r) => r.id.endsWith("west-loft"))!;
+  const eastLoft = roofs.find((r) => r.id.endsWith("east-loft"))!;
+  const choir = roofs.find((r) => r.id.endsWith("choir"))!;
+  const east = roofs.find((r) => r.id.endsWith("east-walk"))!;
+  expect(west && westLoft && eastLoft && choir && east).toBeTruthy();
+
+  // Discrete normal jump peak with jump=11, rise=24, dt=1/60 is 2.43 units.
+  const maxJumpHeight = (() => {
+    const dt = 1 / 60;
+    let y = 0,
+      v = 11;
+    while (v > 0) {
+      v -= 24 * dt;
+      y += v * dt;
+    }
+    return y;
+  })();
+
+  const top = (r: { y: number; h: number }) => r.y + r.h;
+  expect(top(west) - 0).toBeLessThan(maxJumpHeight);
+  expect(top(east) - 0).toBeLessThan(maxJumpHeight);
+  expect(top(westLoft) - top(west)).toBeLessThan(maxJumpHeight);
+  expect(top(eastLoft) - top(east)).toBeLessThan(maxJumpHeight);
+  expect(top(choir) - top(westLoft)).toBeLessThan(maxJumpHeight);
+  expect(top(choir) - top(eastLoft)).toBeLessThan(maxJumpHeight);
+
+  // Drive actual physics inputs from floor -> west-walk -> west-loft -> choir.
+  const w = new World(l);
+  const p = w.player;
+  p.position = { x: 3.5, y: 0 };
+  p.previous = { x: 3.5, y: 0 };
+  p.grounded = true;
+  const reached = new Set<string>();
+  const jumpTo = (targetX: number, targetTop: number, id: string) => {
+    let jumped = false;
+    for (let i = 0; i < 120; i++) {
+      const dx = targetX - p.position.x;
+      const move = Math.abs(dx) < 0.08 ? 0 : Math.sign(dx);
+      const jump = !jumped && p.grounded;
+      if (jump) jumped = true;
+      w.step({
+        move,
+        jump,
+        held: true,
+        spin: false,
+        stomp: false,
+        sprint: true,
+      });
+      if (p.grounded && Math.abs(p.position.y - targetTop) < 1e-4) {
+        reached.add(id);
+        return true;
+      }
+    }
+    return false;
+  };
+  expect(jumpTo(3.5, top(west), "west-walk")).toBe(true);
+  expect(jumpTo(5.1, top(westLoft), "west-loft")).toBe(true);
+  expect(jumpTo(7.0, top(choir), "choir")).toBe(true);
+  expect(reached).toEqual(new Set(["west-walk", "west-loft", "choir"]));
+});
+
+it.each(["SpinJump", "Falling"] as const)(
+  "damages Joel reliably on %s landing during Phase 1 open window",
+  (movement) => {
+    const b = new Boss(arenas.joel.boss!);
+    b.mode = "open";
+    const p = new Player({ x: b.body.x + 1, y: b.weakY + 0.15 });
+    p.previous = { x: b.body.x + 1, y: b.weakY + 0.15 };
+    p.position = { x: b.body.x + 1, y: b.weakY - 0.15 };
+    p.velocity.y = -10;
+    p.movement = movement;
+    stepBoss(b, p);
+    expect(b.hp).toBe(5);
+    expect(b.mode).toBe("stunned");
+    expect(p.velocity.y).toBeGreaterThan(0);
+  },
+);
+
+it("damages Joel on side SpinJump contact against his exposed Phase 1 clasp", () => {
+  const b = new Boss(arenas.joel.boss!);
+  b.mode = "open";
+  const p = new Player({ x: b.body.x + 0.2, y: 0.9 });
+  p.previous = { x: b.body.x - 0.3, y: 0.9 };
+  p.velocity.x = 6;
+  p.movement = "SpinJump";
+  stepBoss(b, p);
+  expect(b.hp).toBe(5);
+  expect(b.mode).toBe("stunned");
+  expect(p.velocity.y).toBeGreaterThan(0);
 });
