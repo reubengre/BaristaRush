@@ -94,7 +94,7 @@
     inset 0 -3px #c07534;
   margin: 6px 3px 0 0;
 }
-.gate i:before {
+.gate i.lock:before {
   content: "";
   position: absolute;
   left: 2px;
@@ -103,14 +103,6 @@
   height: 5px;
   border: 3px solid #fff3cb;
   border-bottom: 0;
-}
-.gate i.broken {
-  background: #59fdb8;
-  box-shadow: 0 0 0 2px #241b18;
-}
-.gate i.broken:before {
-  left: -8px;
-  bottom: 110%;
 }
 @media (max-width: 650px) {
   .gate {
@@ -133,4 +125,97 @@ body:has(.bossbar:not([hidden])) #pause {
 .gate strong,
 .credits strong {
   font-size: inherit;
+}
+.gate i.ready {
+  color: #143b34;
+  background: #87f4b5;
+  font: 900 11px/15px monospace;
+  text-shadow: none;
+  height: 15px;
+  margin-top: 0;
+  box-shadow: 0 0 0 2px #241b18;
+}
+@media (orientation: landscape) and (max-height: 510px) {
+  body .story[open] {
+    gap: 14px;
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 1.25;
+    width: min(92vw, 620px);
+    margin-bottom: calc(8px + var(--safe-bottom));
+  }
+  .story canvas {
+    width: 60px;
+    flex: none;
+  }
+  .story p {
+    margin: 3px 0;
+    min-height: 2.5em;
+  }
+  .story button {
+    padding: 4px 10px;
+    margin: 2px 10px 2px 0;
+  }
+}
+@media (min-width: 640px) and (max-height: 510px) and (orientation: landscape) {
+  body[data-screen="OVERWORLD"] .story[open] {
+    margin: auto max(12px, var(--safe-x)) calc(48px + var(--safe-bottom)) auto;
+    width: min(38vw, 340px);
+    padding: 10px;
+    gap: 10px;
+    font-size: 12px;
+  }
+}
+.story[open] {
+  overflow: visible;
+}
+.story small {
+  display: block;
+  color: #81ffda;
+  margin-bottom: 5px;
+}
+.story-art {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  align-items: end;
+}
+.story .story-art canvas {
+  width: auto;
+  height: clamp(32px, 10vh, 76px);
+  outline: none;
+  border: none;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px #241b18);
+}
+.story[data-scene="opening_lockout"][open]::backdrop {
+  background: #0c181fc9;
+}
+.credits::backdrop {
+  background: linear-gradient(#466883cc, #ffce7fc9, #a04430e6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-art canvas {
+    animation: lock-in 0.38s steps(7) both;
+  }
+  .story-art canvas.shatter {
+    animation: lock-in 0.55s steps(8) both;
+    filter: drop-shadow(0 0 8px #ffc463);
+  }
+  @keyframes lock-in {
+    from {
+      opacity: 0;
+      transform: translateY(-40px);
+    }
+    75% {
+      opacity: 1;
+      transform: translateY(4px);
+    }
+    to {
+      transform: none;
+    }
+  }
 }

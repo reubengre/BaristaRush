@@ -227,3 +227,28 @@ it("keeps hazards dangerous and spin reach local", () => {
   expect(w.entities.stomps).toBe(0);
   expect(at(34).step({ ...idle, spin: true })).toBe("DEAD");
 });
+
+it("requires a fresh grounded Down press on the seal", () => {
+  const { x, y, w } = level.secretExit!;
+  const game = at(x + w / 2, y);
+  game.player.grounded = true;
+  game.player.movement = "Grounded";
+  expect(game.step(idle)).toBeUndefined();
+  expect(game.entities.onEntrance(game.player)).toBe(true);
+  expect(game.step({ ...idle, stomp: true })).toBe("LEVEL_COMPLETE");
+  expect(game.entities.result?.exitType).toBe("secret");
+});
+it("keeps a stomp, a drop and a nearby Down press separate from entry", () => {
+  const { x, y, w } = level.secretExit!;
+  const game = at(x + w / 2, y + 1);
+  game.step({ ...idle, stomp: true });
+  for (let n = 0; n < 20; n++) game.step(idle);
+  expect(game.entities.result).toBeUndefined();
+  expect(game.entities.onEntrance(game.player)).toBe(true);
+  game.step({ ...idle, stomp: true, jump: true, drop: true });
+  expect(game.player.movement).toBe("Falling");
+  expect(game.entities.result).toBeUndefined();
+  const nearby = at(x - 0.1, y);
+  nearby.player.grounded = true;
+  expect(nearby.step({ ...idle, stomp: true })).toBeUndefined();
+});

@@ -24,7 +24,7 @@ Run npm run test. The original two suites continue to cover the practice level. 
 2. Follow the sidewalk, then retry on the terrace for Cup 1. Jump on a red mug. Compare a side hit at base tier to one after collecting cream. Confirm shield loss, temporary protection, then death on another hit.
 3. Cross the flag at X 120. Die and select Respawn. Check position, empty movement buffers and preserved time and pickups. Press R and check a fresh start.
 4. In Act 2 sprint under the counter, jump the sign and stomp the striped grate to collect the two sunken beans. On a second run bounce up to the rooftop and Spin Jump on the mug near X 175 to reach Cup 2.
-5. Sprint from the high awning near X 193 to the green hatch at X 209. Jump and stomp onto the arrows. Check Secret Exit Found, the 15-point bonus, count-up and stored record. Replay and bypass the hatch.
+5. Ride the high awning near X 193, turn back on the chimney ledge and stand at X 201. Check for the Down prompt. A stomp landing must leave the level running. Tap Down once. Check Secret Exit Found, the 15-point bonus, count-up and stored record. Replay and bypass the seal.
 6. In Act 3 take Double Espresso near X 272. Check faster movement and contact immunity until the bar runs out. Reach the third cup above the mug on the last ridge. Jump the remaining gaps to the bell. Check Standard Clear, personal best separation and Main menu. Reload, repeat and confirm ties do not award new records.
 7. Try simultaneous right, Run and Jump touches, then pointer cancellation and focus loss. Check that controls clear. Repeat with a standard controller using A, B/Y, X/RB/RT, down, Start and Back. Disconnect while moving. Confirm no stuck actions. Verify keyboard-only play with the overlay disabled.
 8. Test with storage blocked and confirm both results, replay and menu remain usable. Compare the protected files using git diff phase-1 -- BaristaRush.md PHASE_1.md.
@@ -34,8 +34,8 @@ Run npm run test. The original two suites continue to cover the practice level. 
 Run npm run typecheck, npm run test and npm run build. All simulation and campaign tests use Node. allStagesSchema checks registry size, stable IDs, bounds, floor support, quotas and gap lengths. It drives the 19 new courses with logical inputs from spawn and tests all three new secret exits. routes.test.ts covers both Morning Rush exits. Campaign graph tests cover standard and secret paths, shortcuts, the initial lock state and invalid transitions. Keystone tests cover rule copies, active physics, shield removal, checkpoint suppression and rank tags. Save tests cover persistence, invalid input and session fallback.
 
 1. In a fresh browser profile open District Map. Confirm only 1-1 is playable. Inspect locked nodes with arrow keys or touch. Check all district tabs at desktop and phone widths.
-2. Follow a standard clear to 1-2. Use the high hatch on 1-1 for Cloud Bar. Confirm each exit unlocks only the matching path. Clear 1-4 to reach 1-5 early. Verify each district handoff and the secret sources in the README.
-3. Check district palettes, platform edges, alternate upper routes, spring compression and the green hatch. Use Spin Jump on an elevated mug, hold jump through chained awnings, and Butt-Stomp a striped pocket for its cup.
+2. Follow a standard clear to 1-2. Use the high seal on 1-1 for Cloud Bar. Confirm each exit unlocks only the matching path. Clear 1-4 to reach 1-5 early. Verify each district handoff and the secret sources in the README.
+3. Check district palettes, platform edges, alternate upper routes, spring compression and the brass seal. Use Spin Jump on an elevated mug, hold jump through chained awnings, and Butt-Stomp a striped pocket for its cup.
 4. Enable each Keystone and retry with combinations. Check raised speeds, heavier falls, missing flag and missing shields. Verify R keeps the selected modifiers without stacking them again. Check the unranked badge on both the stage card and results. Switch all four off and replay for ranked records.
 5. Return to the map and reload. Verify the same stage, toggles, PB categories, unique cups and best bean counts. Repeat in a storage-denied browser. Check that the session remains playable.
 6. Check the practice shortcut, pause, restart and both original Morning Rush paths. On a physical controller test Back from the menu, left/right selection, A to launch and B to leave the map.
@@ -46,8 +46,8 @@ Run the three npm checks above. bossSystem.test.ts compares deterministic attack
 
 1. Use a separate browser profile with a Phase 3 save. Compare stage records, collected items and Keystones before and after opening District Map and reloading.
 2. Test both steps of Enter, Space, click and tap. Skip with Escape and the button. Check that the debug tick freezes and held keys do not start a jump when the box closes.
-3. Check each district unlock. Win in reverse order. Reload after each seal and check that repeat victories leave the count unchanged. Verify Joel is locked until 3/3.
-4. Dodge charge and mug arcs, ride out steam on the pallets, avoid marked drops and time the Siren's three landings. Try a spin counter after the slam. Check cream absorption, Decaf Hazard, retry and pause on each device.
+3. Verify every fifth bell unlocks its fight and each of the first three wins opens one district. Reload after each seal. The vault stays locked through 3/3 until 4-5 clears.
+4. Check the spin, dash and dive, and tarp counters. Test the 4 HP dialogue, check four mirror beats and the crash ring, then retry with story replay toggled.
 5. Confirm three final phases, reveal, resolution, stats and credits. Check both return buttons on separate clears and confirm the crown persists. Check HUD and touch targets in landscape and narrow portrait.
 
 ## Phase 5 checks

@@ -19,7 +19,7 @@ export const keystones = [
   {
     id: "decaf",
     name: "Decaf Hazard",
-    description: "Mugs patrol 25% faster. Cream shields disappear.",
+    description: "Enemies patrol 25% faster. Cream shields disappear.",
   },
 ] as const;
 export type Keystone = (typeof keystones)[number]["id"];

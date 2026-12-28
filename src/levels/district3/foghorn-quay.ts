@@ -7,6 +7,7 @@ export const level = course(3, {
   checkpoint: 85,
   shield: 4,
   espresso: 153,
+  secret: [125.75, 5],
   skywalks: [
     [46, 6, 13],
     [63, 5.1, 14, "mug"],

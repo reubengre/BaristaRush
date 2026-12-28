@@ -1,5 +1,5 @@
 import { course } from "../course";
-export const title = "Dry Dock";
+export const title = "Drydock";
 export const level = course(3, {
   id: "drydock",
   totalBeans: 31,

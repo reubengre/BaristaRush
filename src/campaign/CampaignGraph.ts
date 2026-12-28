@@ -54,7 +54,7 @@ export const CampaignGraph: StageNode[] = stages.map(({ title, level }, i) => {
   const { id } = districts[d];
   const [mapX, mapY] = layouts[d][slot];
   const requires =
-    i === 0 || slot === 3
+    slot === 0 || slot === 3
       ? []
       : slot === 4
         ? [stages[i - 2].level.id, stages[i - 1].level.id]
@@ -74,13 +74,21 @@ export const CampaignGraph: StageNode[] = stages.map(({ title, level }, i) => {
       : undefined,
   };
 });
-export function stateOf(node: StageNode, records: Progress): NodeState {
+export function stateOf(
+  node: StageNode,
+  records: Progress,
+  wins: readonly Seal[] = [],
+): NodeState {
+  if (!districtOpen(node.districtId, records, wins)) return "locked";
   const r = records[node.id];
   if (r?.secretCleared) return "cleared_secret";
   if (r?.standardCleared) return "cleared_standard";
-  if (node.id === CampaignGraph[0].id) return "available";
-  const source = CampaignGraph.find((s) => s.secretUnlockTarget === node.id);
-  if (source) return records[source.id]?.secretCleared ? "available" : "locked";
+  if (node.stageNumber.endsWith("-1")) return "available";
+  const sources = CampaignGraph.filter((s) => s.secretUnlockTarget === node.id);
+  if (sources.length)
+    return sources.some((source) => records[source.id]?.secretCleared)
+      ? "available"
+      : "locked";
   const cleared = (id: string) => !!records[id]?.standardCleared;
   const open =
     node.rule === "AND"
@@ -95,26 +103,33 @@ import { district2Boss } from "../levels/bosses/district2Boss";
 import { district3Boss } from "../levels/bosses/district3Boss";
 import { finalBossJoel } from "../levels/bosses/finalBossJoel";
 export const arenas = {
-  express: district1Boss,
-  crate: district2Boss,
-  siren: district3Boss,
+  siren: district1Boss,
+  express: district2Boss,
+  crate: district3Boss,
   joel: finalBossJoel,
 };
-export function gateOpen(wins: readonly Seal[]) {
-  return wins.length === 3 && seals.every((id) => wins.includes(id));
+
+function districtCleared(d: number, records: Progress) {
+  return records[CampaignGraph[d * 5 - 1].id]?.standardCleared === true;
+}
+export function districtOpen(
+  d: number,
+  records: Progress,
+  wins: readonly Seal[],
+) {
+  return seals
+    .slice(0, d - 1)
+    .every((id, i) => wins.includes(id) && districtCleared(i + 1, records));
+}
+export function gateOpen(wins: readonly Seal[], records: Progress) {
+  return districtOpen(4, records, wins) && districtCleared(4, records);
 }
 export function bossAvailable(
   id: BossId,
   records: Progress,
   wins: readonly Seal[],
 ) {
-  if (id === "joel") return gateOpen(wins);
-  return (
-    wins.includes(id) ||
-    CampaignGraph.some(
-      (n) =>
-        n.districtId === seals.indexOf(id) + 1 &&
-        stateOf(n, records) !== "locked",
-    )
-  );
+  if (id === "joel") return gateOpen(wins, records);
+  const d = seals.indexOf(id) + 1;
+  return districtOpen(d, records, wins) && districtCleared(d, records);
 }

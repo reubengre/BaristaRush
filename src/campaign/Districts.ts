@@ -1,7 +1,7 @@
 export const districts = [
   {
     id: 1,
-    name: "Morning Market",
+    name: "Espresso Quarter",
     theme: "market",
     edge: "#fff0be",
     tile: "#aa6243",
@@ -10,7 +10,7 @@ export const districts = [
   },
   {
     id: 2,
-    name: "Roastery District",
+    name: "The Copper Roastery",
     theme: "roastery",
     edge: "#ffce86",
     tile: "#a54d25",
@@ -19,7 +19,7 @@ export const districts = [
   },
   {
     id: 3,
-    name: "Cold Brew Docks",
+    name: "Foghorn Harbor",
     theme: "docks",
     edge: "#b8f2e4",
     tile: "#316477",
@@ -28,7 +28,7 @@ export const districts = [
   },
   {
     id: 4,
-    name: "Reserve Spire",
+    name: "Summit Turbines",
     theme: "spire",
     edge: "#ffd972",
     tile: "#1c6359",

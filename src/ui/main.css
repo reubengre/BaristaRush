@@ -202,10 +202,10 @@ nav button {
   touch-action: none;
   font-size: clamp(12px, 2vw, 18px);
 }
-nav button:nth-child(3) {
+nav button[aria-label="left"] {
   margin-left: auto;
 }
-nav button:last-child,
+nav button[aria-label="jump"],
 nav button:active {
   background: #bd4718;
 }
@@ -375,4 +375,33 @@ aside canvas {
 }
 .display-options input {
   vertical-align: middle;
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  body[data-screen="MAIN_MENU"] main {
+    padding-left: max(2vw, var(--safe-x));
+  }
+  body[data-screen="MAIN_MENU"] article {
+    width: min(48vw, 402px);
+    padding: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1.45fr 0.78fr;
+    column-gap: 4px;
+    align-items: center;
+  }
+  body[data-screen="MAIN_MENU"] article > :not(button) {
+    grid-column: 1/-1;
+  }
+  body[data-screen="MAIN_MENU"] article > :is(button, #settings-open) {
+    font-size: clamp(10px, 1.4vw, 13px);
+    padding: 8px 1px;
+    margin: 3px 0;
+    white-space: nowrap;
+  }
+  body[data-screen="MAIN_MENU"] article section {
+    width: 96%;
+    column-gap: 4px;
+  }
+  body[data-screen="MAIN_MENU"] .display-options {
+    font-size: 12px;
+  }
 }

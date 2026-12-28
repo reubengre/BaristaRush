@@ -6,8 +6,11 @@ import {
   MAX_RUNS,
   MAX_TICKS,
   RULESET_VERSION,
+  PRE_DASH_VERSION,
   LEGACY_VERSION,
   PRE_SPIN_VERSION,
+  PRE_DROP_VERSION,
+  PRE_ENTRANCE_VERSION,
   type ReplayData,
 } from "./ReplayTypes";
 
@@ -18,7 +21,8 @@ export function pack(f: InputFrame) {
     (+f.held << 3) |
     (+f.spin << 4) |
     (+f.sprint << 5) |
-    (+f.stomp << 6)
+    (+f.stomp << 6) |
+    (f.drop && f.jump ? 128 : 0)
   );
 }
 export function unpack(m: number): InputFrame {
@@ -29,6 +33,7 @@ export function unpack(m: number): InputFrame {
     spin: !!(m & 16),
     sprint: !!(m & 32),
     stomp: !!(m & 64),
+    drop: !!(m & 128),
   };
 }
 export function validReplay(
@@ -39,6 +44,9 @@ export function validReplay(
   if (
     !r ||
     (r.rulesetVersion !== RULESET_VERSION &&
+      r.rulesetVersion !== PRE_DASH_VERSION &&
+      r.rulesetVersion !== PRE_ENTRANCE_VERSION &&
+      r.rulesetVersion !== PRE_DROP_VERSION &&
       r.rulesetVersion !== PRE_SPIN_VERSION &&
       r.rulesetVersion !== LEGACY_VERSION) ||
     !StageRegistry.has(r.stageId) ||
@@ -64,7 +72,12 @@ export function validReplay(
       (ticks += n) > MAX_TICKS ||
       !Number.isInteger(m) ||
       m < 0 ||
-      m > 127 ||
+      m > 255 ||
+      (m >= 128 &&
+        ((r.rulesetVersion !== RULESET_VERSION &&
+          r.rulesetVersion !== PRE_DASH_VERSION &&
+          r.rulesetVersion !== PRE_ENTRANCE_VERSION) ||
+          !(m & 4))) ||
       (m & 3) === 3 ||
       m === last
     )

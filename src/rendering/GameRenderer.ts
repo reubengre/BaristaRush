@@ -1,6 +1,8 @@
+import { districtEnemy } from "./DistrictEnemies";
 import { Feel } from "./Feel";
 import type { Preferences } from "../storage/Preferences";
 import { poseOf, drawGhost } from "./GhostRenderer";
+import { cathedral, furniture } from "./Cathedral";
 import { drawBoss } from "./BossScene";
 import { districts, type District } from "../campaign/Districts";
 import { districtArt } from "./DistrictScene";
@@ -16,11 +18,11 @@ import {
 import * as T from "three";
 import type { Game } from "../core/Game";
 import { physics, hz } from "../config/physics";
-import { CameraController, unit } from "./CameraController";
+import { CameraController, unit, arenaSkirts } from "./CameraController";
 import { Pixels } from "./Pixels";
 import { awning, barista, icon, mug } from "./Sprites";
 import { sunset, skyline, cafe, railing, platform } from "./Street";
-import { marker, grate } from "./MorningScene";
+import { marker, grate, beanSeal, downPrompt } from "./MorningScene";
 
 // Interpolate world positions independently of the nearest-filtered art grid.
 function spinSpark() {
@@ -227,7 +229,7 @@ export class GameRenderer {
     layer("shops", this.shops, 0.46, ground - 37 - (y + ground) * 0.48, -8);
     layer("fence", this.fence, 0.78, ground - 19 - (y + ground) * 0.78, -7);
   }
-  draw({ world, alpha, state, ghosts }: Game, ms: number) {
+  draw({ world, alpha, state, ghosts, revealed }: Game, ms: number) {
     this.feel.advance(world, state === "PAUSED" ? 0 : ms);
     if (state === "OVERWORLD") return;
     this.used = 0;
@@ -246,20 +248,36 @@ export class GameRenderer {
     }
     if (this.arena) {
       this.camera.position.x = Math.round(7 * unit - this.camera.right / 2);
-      this.camera.position.y = -Math.round(this.camera.top * 0.16);
+      this.camera.position.y = -Math.round(
+        this.camera.top * (innerHeight <= 510 ? 0.22 : 0.16),
+      );
     } else this.camera.follow(x, y, menu, detailed);
-    if (detailed) this.approach(x, y, menu, menu ? undefined : district);
+    if (world.boss?.spec.id === "joel")
+      cathedral(
+        this.sprite.bind(this),
+        x,
+        this.feel.reduced ? 0 : tick,
+        world.boss.phase,
+      );
+    else if (detailed) this.approach(x, y, menu, menu ? undefined : district);
     else this.backdrop();
     const visible = (b: { x: number; w: number }) =>
       unit * (b.x + b.w) >= this.camera.position.x - 24 &&
       unit * b.x <= this.camera.position.x + this.camera.right + 24;
     const mid = (b: { x: number; w: number }) => (b.x + b.w / 2) * unit;
-    for (const blocks of [l.platforms, l.roofs])
+    const walls = this.arena ? arenaSkirts(this.camera.right) : [];
+    for (const blocks of [l.platforms, l.roofs, walls])
       for (const b of blocks) {
-        if (!visible(b)) continue;
+        if (
+          !visible(b) ||
+          ("id" in b && typeof b.id === "string" && e.removed.has(b.id))
+        )
+          continue;
         const w = Math.round(b.w * unit),
           h = Math.round(b.h * unit),
-          roof = blocks === l.roofs;
+          roof =
+            blocks === l.roofs ||
+            ("dropThrough" in b && b.dropThrough === true);
         if (detailed) {
           // Reuse short, brick-aligned strips even on streets hundreds of units long.
           const strip = 24 * unit;
@@ -335,16 +353,24 @@ export class GameRenderer {
         grateBlock.y * unit,
         1,
       );
-    for (const b of [l.checkpoint, l.secretExit, l.goal]) {
+    const entrance = l.secretExit;
+    if (entrance && visible(entrance)) {
+      const active = e.onEntrance(p);
+      const top = entrance.y * unit;
+      this.sprite(
+        "seal-" + active,
+        () => beanSeal(active),
+        mid(entrance),
+        top - 12,
+        2,
+      );
+      if (active)
+        this.sprite("enter-down", downPrompt, mid(entrance), top - 32, 8);
+    }
+    for (const b of [l.checkpoint, l.goal]) {
       if (world.boss || !b || !visible(b)) continue;
       const kind =
-        b === l.goal
-          ? "goal"
-          : b === l.secretExit
-            ? "secret"
-            : e.checkpoint
-              ? "active"
-              : "checkpoint";
+        b === l.goal ? "goal" : e.checkpoint ? "active" : "checkpoint";
       this.sprite(kind, () => marker(kind), mid(b), b.y * unit, 2);
       if (b === l.goal)
         this.sprite("bell", () => icon("bell"), mid(b), b.y * unit, 3);
@@ -359,6 +385,8 @@ export class GameRenderer {
     }
     let flight = 0;
     for (const b of e.enemies) {
+      const kind = b.type;
+      const charged = b.charged;
       if (b.launch && !this.feel.reduced) {
         const age = Math.max(0, (time - b.launch.tick) / hz);
         if (age < 0.65) {
@@ -366,8 +394,13 @@ export class GameRenderer {
           const fx = mid(b) + dir * age * unit * 16;
           const fy = (b.y + age * (10 - 18 * age)) * unit + 16;
           const bot = this.sprite(
-            `tumble-${flight++}-${detailed}`,
-            () => (detailed ? artFrame("mug") : mug(0)),
+            `tumble-${kind}-${flight++}-${detailed}`,
+            () =>
+              kind !== "mug"
+                ? districtEnemy(kind, 0, false)
+                : detailed
+                  ? artFrame("mug")
+                  : mug(0),
             fx,
             fy,
             6,
@@ -395,7 +428,17 @@ export class GameRenderer {
       }
       if (!visible(b) || e.removed.has(b.id)) continue;
       const ex = lerp(b.previousX, b.x) + (b.w * unit) / 2;
-      if (detailed)
+      if (kind !== "mug") {
+        this.sprite(
+          `enemy-${kind}-${frame}-${charged}`,
+          () => districtEnemy(kind, frame, charged),
+          ex,
+          b.y * unit,
+          4,
+          b.direction > 0,
+          0.8,
+        );
+      } else if (detailed)
         this.actor("mug", ex, b.y * unit, 4, 34 + (frame % 2), b.direction > 0);
       else
         this.sprite(
@@ -438,8 +481,15 @@ export class GameRenderer {
           4,
         );
       }
+    furniture(world, this.sprite.bind(this), this.feel.reduced ? 0 : tick);
     if (world.boss)
-      drawBoss(world.boss, tick, this.sprite.bind(this), this.feel.reduced);
+      drawBoss(
+        world.boss,
+        tick,
+        this.sprite.bind(this),
+        this.feel.reduced,
+        revealed,
+      );
     for (const [kind, ghost] of ghosts) {
       const runner = ghost.world.player;
       drawGhost(

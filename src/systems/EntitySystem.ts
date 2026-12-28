@@ -6,6 +6,9 @@ import type { LevelDefinition, Rect } from "../levels/LevelDefinition";
 import { score, type Result } from "./ScoringSystem";
 
 export function bounce(p: Player, y: number, speed: number) {
+  p.dashed = false;
+  p.dash = 0;
+  p.wall = 0;
   p.position.y = y;
   p.velocity.y = speed;
   p.grounded = false;
@@ -15,6 +18,11 @@ export function bounce(p: Player, y: number, speed: number) {
 }
 export function damage(p: Player) {
   if (p.immunity || p.espresso) return;
+  if (p.reserveShield) {
+    p.reserveShield = false;
+    p.immunity = c.protection;
+    return;
+  }
   if (p.tier === 3) {
     p.tier = 1;
     p.immunity = c.protection;
@@ -32,30 +40,67 @@ export class Entities {
   checkpoint = false;
   result?: Result;
   enemies;
+  cold: boolean;
+  caramel: boolean;
+  crates: Rect[] = [];
+  private blocks: LevelDefinition["platforms"];
+  get solids() {
+    return this.blocks;
+  }
+  smash(b: Rect) {
+    this.removed.add(b.id);
+    this.blocks = this.blocks.filter((block) => block !== b);
+  }
+
   constructor(
     readonly level: LevelDefinition,
     readonly rules: Rules,
     private spinAttack: boolean,
+    private powers = true,
   ) {
+    this.caramel =
+      powers && (level.theme === "docks" || level.theme === "spire");
+    this.cold = this.caramel || (powers && level.theme === "roastery");
+    this.blocks = [
+      ...level.platforms,
+      ...(this.caramel ? (level.brass ?? []) : []),
+    ];
+
     this.enemies = level.enemies.map((e) => ({
       ...e,
       previousX: e.x,
+      charged: e.type === "boiler",
       launch: undefined as { tick: number; direction: number } | undefined,
       direction: 1,
     }));
   }
   // One-way surfaces intercept descending feet before grounded state resolution.
-  land(p: Player, held: boolean) {
+  land(p: Player, held: boolean, dropTop?: number) {
     if (p.previous.y < p.position.y) return;
     const { roofs, awnings, grate, secretExit } = this.level;
     const descendingOn = (b: Rect) =>
       p.previous.y >= b.y + b.h &&
       p.position.y <= b.y + b.h &&
       above(p.position, b);
-    for (const b of roofs) {
-      if (!descendingOn(b)) continue;
+    for (const s of this.level.seals ?? []) {
       if (
-        secretExit &&
+        !this.removed.has(s.id) &&
+        p.movement === "ButtStomp" &&
+        descendingOn(s)
+      ) {
+        this.removed.add(s.id);
+        bounce(p, s.y + s.h, 15);
+        return;
+      }
+    }
+    for (const b of this.crates.length ? [...roofs, ...this.crates] : roofs) {
+      if (
+        (dropTop !== undefined && Math.abs(b.y + b.h - dropTop) < 1e-6) ||
+        !descendingOn(b)
+      )
+        continue;
+      if (
+        secretExit?.legacyStomp &&
         p.movement === "ButtStomp" &&
         above(p.position, secretExit) &&
         b.y + b.h === secretExit.y
@@ -75,12 +120,36 @@ export class Entities {
     }
     for (const a of awnings) {
       if (!descendingOn(a)) continue;
-      bounce(p, a.y + a.h, a.impulse + (held ? c.extraBounce : 0));
+      const boost = p.overdrive ? 5 : this.caramel ? 2 : 0;
+      bounce(
+        p,
+        a.y + a.h,
+        Math.min(
+          this.level.boss ? 16 : 22,
+          a.impulse + boost + (held ? c.extraBounce : 0),
+        ),
+      );
+      p.spring = true;
       this.compressed.set(a.id, c.compression);
     }
   }
   private finishSecret = false;
-  advance(p: Player) {
+  onEntrance(p: Player) {
+    const hatch = this.level.secretExit;
+    return (
+      !!hatch &&
+      !hatch.legacyStomp &&
+      p.grounded &&
+      Math.abs(p.position.y - hatch.y) < 1e-6 &&
+      p.position.x >= hatch.x &&
+      p.position.x <= hatch.x + hatch.w
+    );
+  }
+  enterSecret(p: Player) {
+    this.finishSecret = this.onEntrance(p);
+  }
+  advance(p: Player, tick: number) {
+    if (p.overdrive && !--p.overdrive) p.reserveShield = false;
     if (p.espresso > 0) {
       p.espresso--;
       if (p.espresso === 0) p.tier = 1;
@@ -92,7 +161,25 @@ export class Entities {
     for (const e of this.enemies) {
       if (this.removed.has(e.id)) continue;
       e.previousX = e.x;
-      e.x += e.direction * e.speed * dt;
+      // Keep guards on their authored platforms, including under Decaf Hazard.
+      const phase = tick % 120;
+      let pace = 1;
+      switch (e.type) {
+        case "boiler": // Build pressure, then charge.
+          e.charged = phase < 30;
+          pace = e.charged ? 0 : phase < 60 ? 2 : 0.9;
+          break;
+        case "crab": // Two quick scuttles per second.
+          pace = tick % 30 < 18 ? 1.5 : 0.25;
+          break;
+        case "sentinel": // Accelerate when the runner enters the patrol lane.
+          e.charged =
+            Math.abs(p.position.y - e.y) < 1.5 &&
+            Math.abs(p.position.x - e.x) < 4;
+          pace = e.charged ? 1.45 : 0.75;
+          break;
+      }
+      e.x += e.direction * e.speed * pace * dt;
       if (e.x >= e.patrolMaxX) {
         e.x = e.patrolMaxX;
         e.direction = -1;
@@ -118,6 +205,16 @@ export class Entities {
       p.tier = power.kind === "double_espresso" ? 2 : 3;
       p.espresso = p.tier === 2 ? c.espresso : 0;
     }
+    if (this.powers)
+      for (const pad of l.pads ?? []) {
+        if (!hit(pad) || this.compressed.has(pad.id)) continue;
+        this.compressed.set(pad.id, pad.kind === "dash" ? 45 : 480);
+        if (pad.kind === "gold") {
+          p.overdrive = 360;
+          p.reserveShield = this.rules.shields;
+        }
+        p.dashed = false;
+      }
     if (l.checkpoint && hit(l.checkpoint)) this.checkpoint = true;
     const spinning = this.spinAttack && p.movement === "SpinJump";
     for (const e of this.enemies) {
@@ -148,7 +245,17 @@ export class Entities {
           };
         }
         if (stomp)
-          bounce(p, top, p.movement === "SpinJump" ? c.spinRecoil : c.recoil);
+          bounce(
+            p,
+            top,
+            p.movement === "SpinJump"
+              ? c.spinRecoil
+              : this.caramel && p.movement === "ButtStomp"
+                ? p.overdrive
+                  ? 20
+                  : 16
+                : c.recoil,
+          );
       } else damage(p);
     }
     for (const h of l.hazards) if (hit(h)) damage(p);

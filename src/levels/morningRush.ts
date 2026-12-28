@@ -40,8 +40,8 @@ export const originalMorningRush: LevelDefinition = {
     ground(298, 330),
     ground(333, 361),
     ground(363, 388),
-    slab("counter", 132, 3.6, 9),
-    slab("shelf", 174, 3.6, 10),
+    { ...slab("counter", 132, 3.6, 9), dropThrough: true },
+    { ...slab("shelf", 174, 3.6, 10), dropThrough: true },
     slab("tunnel-step", 160, -1, 2, 1),
   ],
   grate: slab("break-lane", 152, 0, 10),
@@ -171,13 +171,14 @@ export const originalMorningRush: LevelDefinition = {
     h: 14,
     spawn: { x: 121, y: 0 },
   },
-  secretExit: { id: "tube", x: 209, y: 6, w: 2, h: 0.5 },
+  secretExit: { id: "tube", legacyStomp: true, x: 209, y: 6, w: 2, h: 0.5 },
   goal: { id: "bell", x: 382, y: 0, w: 2, h: 14 },
 };
 
 export const morningRush: LevelDefinition = {
   ...originalMorningRush,
   version: 2,
+  secretExit: { id: "tube", x: 200.25, y: 6, w: 1.5, h: 0.5 },
   roofs: [
     ...originalMorningRush.roofs.map((r) =>
       r.id === "chimney"

@@ -1,3 +1,4 @@
+import { storyArt } from "./StoryArt";
 import { Pixels, ink, ivory, gold, jade, pine } from "../rendering/Pixels";
 import type { Game } from "../core/Game";
 import type { SaveManager } from "../storage/SaveManager";
@@ -13,7 +14,8 @@ function portrait(key: PortraitKey) {
     Damien: ["#334564", ink, "#b86543"],
     Gwen: ["#973962", "#422548", "#ffb780"],
     Duy: ["#29566b", ink, "#e69b62"],
-    Joel: ["#982e25", "#602922", "#ffba7a"],
+    Joel: [pine, "#103530", "#ffba7a"],
+    "???": [ink, pine, ink],
   }[key];
   p.box(0, 0, 32, 32, pine);
   p.oval(15, 16, 14, 14, jade);
@@ -41,6 +43,15 @@ function portrait(key: PortraitKey) {
     p.oval(16, 8, 10, 5, ink);
     p.oval(16, 8, 9, 4, key === "Shon" ? ivory : gold);
     p.frame(5, 9, 23, 3, cloth);
+  }
+  if (key === "Joel")
+    for (let x = 6; x < 26; x += 4)
+      p.frame(x, 2 + Math.abs(16 - x) * 0.3, 5, 7, gold);
+  if (key === "???") {
+    p.oval(16, 15, 10, 10, ink);
+    p.pattern(13, 10, ["xxxx", "   x", "   x", " xxx", " x", "  ", " x"], {
+      x: gold,
+    });
   }
   if (key === "Kieran") p.frame(6, 8, 20, 4, cloth);
   if (key === "Gwen") p.frame(4, 14, 5, 7, gold);
@@ -95,8 +106,14 @@ export class DialogueUI {
       Math.floor(this.count),
     );
   }
+  replay = false;
+  sequence(ids: readonly Scene[], done = () => {}) {
+    const [first, ...rest] = ids;
+    if (!first) return done();
+    this.play(first, () => this.sequence(rest, done));
+  }
   play(id: Scene, done = () => {}) {
-    if (this.save.data.seenScenes.includes(id) && id !== "joelWin") {
+    if (!this.replay && this.save.seenCutscenes.includes(id)) {
       done();
       return;
     }
@@ -104,6 +121,14 @@ export class DialogueUI {
       lines = scripts[id];
     let index = 0;
     this.game.setOverlay(true);
+    box.dataset.scene = id;
+    if (id === "opening_lockout") this.game.onCue?.("warning");
+    if (id.endsWith("_outro")) this.game.onCue?.("smash");
+    if (id === "finale_reveal") {
+      this.save.see(id);
+      this.game.revealed = true;
+    }
+
     this.finish = () => {
       box.close();
       this.game.setOverlay(false);
@@ -113,10 +138,38 @@ export class DialogueUI {
     };
     const show = () => {
       const [speaker, line] = lines[index];
+
       this.count = 0;
       this.text = line;
       box.innerHTML = `<div><b>${speaker}</b><p></p><button class="skip">Skip</button> ${index + 1}/${lines.length} · Next ▶</div>`;
       box.prepend(portrait(speaker));
+      const art = storyArt(id, index);
+      if (id === "finale_defeat")
+        for (const member of [
+          "Shon",
+          "Kieran",
+          "Damien",
+          "Gwen",
+          "Duy",
+        ] as const)
+          art.append(portrait(member));
+      if (art.childElementCount) box.prepend(art);
+      const hints: Partial<Record<Scene, string>> = {
+        boss1_intro: "Rooftop Courtyard",
+        boss2_intro: "Pressurized Foundry",
+        boss3_intro: "Harbor Pier",
+        finale_entry: "Sunken Reserve Cathedral",
+        d1_intro: "Whipped Cream Shield · Double Espresso",
+        d2_intro: "Cold Brew Dash · press Spin in midair",
+        d3_intro: "Caramel Macchiato Bounce · lean into brass, then Jump",
+        d4_intro: "Golden Reserve Overdrive · step on a gold pad",
+      };
+      const hint = hints[id];
+      if (hint) {
+        const small = document.createElement("small");
+        small.textContent = hint;
+        box.querySelector("p")!.after(small);
+      }
     };
     this.advance = () => {
       if (this.count < this.text.length) {

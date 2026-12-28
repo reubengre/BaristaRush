@@ -33,6 +33,7 @@ export interface Plan {
   checkpoint: number;
   espresso: number;
   shield: number;
+  secret?: [left: number, top: number];
   sections: [Section, Section, Section];
 }
 // Coordinates are authored in world units. Each feature owns its visible geometry,
@@ -98,10 +99,12 @@ function layout(district: District["id"], plan: Plan, version: 1 | 2): Stage {
       impulse: district === 2 ? 15 : 14,
     });
   }
-  function mug(x: number, y: number) {
+  function patrol(x: number, y: number) {
     l.enemies.push({
       ...rect("bot-" + x + "-" + y, x, y, 0.85, 0.86),
-      type: "mug",
+      type: current
+        ? (["mug", "boiler", "crab", "sentinel"] as const)[district - 1]
+        : "mug",
       patrolMinX: x,
       patrolMaxX: x + 2.6,
       speed: [1.3, 1.7, 2.25, 2.55][district - 1],
@@ -132,12 +135,15 @@ function layout(district: District["id"], plan: Plan, version: 1 | 2): Stage {
           break;
         }
         case "mug":
-          mug(x, 0);
+          patrol(x, 0);
           bean(x + 1, 2.4);
           bean(x + 3, 1.8);
           break;
         case "step":
-          l.platforms.push(rect("crate-" + x, x, 0, 2.4, 1.3));
+          l.platforms.push({
+            ...rect("crate-" + x, x, 0, 2.4, 1.3),
+            cracked: current && district >= 2,
+          });
           bean(x + 1, 2);
           break;
         case "spill":
@@ -171,7 +177,7 @@ function layout(district: District["id"], plan: Plan, version: 1 | 2): Stage {
         case "spin":
           // Jump through the perch, then spin off the patroller to the mezzanine.
           roof(x, 1.7, 10);
-          mug(x + 5, 1.7);
+          patrol(x + 5, 1.7);
           // Keep a way up even after the patroller is gone.
           if (current) {
             roof(x + 1.25, 3.3, 3);
@@ -208,8 +214,11 @@ function layout(district: District["id"], plan: Plan, version: 1 | 2): Stage {
           bean(x + 8, height + 0.5);
           bean(x + 11, height + 0.5);
           cup(x + 16, height + (kind === "tower" ? 2.2 : 0.5));
-          if (kind === "hatch")
-            l.secretExit = rect("tube", x + 12, height, 2, 0.5);
+          if (!current && kind === "hatch")
+            l.secretExit = {
+              ...rect("tube", x + 12, height, 2, 0.5),
+              legacyStomp: true,
+            };
           break;
         }
       }
@@ -229,12 +238,24 @@ function layout(district: District["id"], plan: Plan, version: 1 | 2): Stage {
     const gap = previous ? start - previous.x - previous.w : 0;
     const extra = current && gap <= 6 ? Math.max(0, gap - 2) : 0;
     roof(start - extra, top, width + extra);
-    if (guard === "mug") mug(start + 2, top);
+    if (guard === "mug") patrol(start + 2, top);
     if (guard === "steam")
       l.hazards.push({
         ...rect("flue-" + start, start + width / 2, top, 1.1, 1.15),
         type: "steam",
       });
+  }
+  if (current && plan.secret)
+    l.secretExit = rect("tube", ...plan.secret, 1.5, 0.5);
+  if (current && district >= 3) {
+    const roof = l.roofs.find((r) => r.w >= 10);
+    if (roof)
+      l.brass = [rect("brass", roof.x + roof.w - 1, roof.y + roof.h, 0.5, 2)];
+    if (district === 4)
+      l.pads = [6, checkpoint + 2].map((x) => ({
+        ...rect("reserve-" + x, x, 0, 1.5, 0.25),
+        kind: "gold",
+      }));
   }
   return l;
 }

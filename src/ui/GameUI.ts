@@ -1,3 +1,7 @@
+import type { Attack } from "../entities/Boss";
+import { nameplate } from "../rendering/GateScene";
+import { entryScenes, outros } from "../story/scripts";
+import { CampaignGraph } from "../campaign/CampaignGraph";
 import { LeaderboardPanel } from "./LeaderboardPanel";
 import { DialogueUI } from "./DialogueUI";
 import { credits } from "./EndingUI";
@@ -10,6 +14,18 @@ import { morningRush } from "../levels/morningRush";
 import { level } from "../levels/testLevel";
 import { ResultsUI, time } from "./ResultsUI";
 import { touchOverlay } from "./TouchOverlay";
+const attacks: Partial<Record<Attack, string>> = {
+  clap: "Twin-Tail Clap",
+  stars: "Crown Star Volley",
+  flood: "Rising Decaf Floor Flood",
+  geysers: "Steam Geysers",
+  crash: "Overheat Crash",
+  jets: "Steam Jets",
+  valves: "Falling Valves",
+  cups: "Cup Volley",
+  sweep: "Ground Sweep",
+  claw: "Chain Claw",
+};
 export class GameUI {
   private dialogue: DialogueUI;
   private bar = document.createElement("div");
@@ -39,7 +55,20 @@ export class GameUI {
     this.bar.className = "bossbar";
     document.body.append(this.bar);
     signal.addEventListener("abort", () => this.bar.remove());
+    game.revealed = this.save.revealSeen;
     this.dialogue = new DialogueUI(game, this.save, reset, signal);
+    game.onStart = (w) => {
+      const node = CampaignGraph.find((s) => s.id === w.level.id);
+      if (node) this.save.enter(node.districtId);
+      const scenes = entryScenes(w.level.id, w.boss?.spec.id).filter(
+        (id) =>
+          id !== "opening_lockout" ||
+          !this.save.seenCutscenes.includes(id) ||
+          (this.dialogue.replay && node?.stageNumber === "1-1"),
+      );
+      this.dialogue.sequence(scenes);
+    };
+    game.onPhaseTwo = () => this.dialogue.play("finale_phase2_shift");
     this.leaderboard = new LeaderboardPanel(game, this.save);
     this.overworld = new OverworldUI(
       game,
@@ -49,15 +78,27 @@ export class GameUI {
       this.dialogue,
       this.leaderboard,
     );
-    this.map.addEventListener("click", () => game.overworld(), { signal });
+    this.map.addEventListener(
+      "click",
+      () => {
+        if (game.state !== "PLAYING") game.overworld();
+      },
+      { signal },
+    );
 
     this.touch = touchOverlay(game, signal);
     this.pause.addEventListener("click", () => game.pause(), { signal });
-    this.menu.addEventListener("click", () => game.menu(), { signal });
+    this.menu.addEventListener(
+      "click",
+      () => {
+        if (game.state !== "PLAYING") game.menu();
+      },
+      { signal },
+    );
     document.querySelector("#practice")!.addEventListener(
       "click",
       () => {
-        game.restart(level);
+        game.restart(level, []);
         reset();
       },
       { signal },
@@ -91,20 +132,26 @@ export class GameUI {
     if (b && !this.bar.hidden) {
       const hint =
         b.mode === "open"
-          ? b.attack === "slam"
+          ? b.spec.id === "siren"
             ? "SPIN ▼"
-            : "STOMP ▼"
+            : b.spec.id === "express"
+              ? "DASH + DOWN"
+              : b.spec.id === "crate" && b.phase === 2
+                ? "BOUNCE + DASH"
+                : "LAND ▼"
           : b.mode === "stunned"
             ? "HIT"
-            : b.attack.toUpperCase();
+            : b.attack === "mirror"
+              ? "MIRROR " + (b.index + 1) + "/4"
+              : (attacks[b.attack] ?? b.attack).toUpperCase();
       const text =
-        (game.overlay && b.spec.id === "joel"
-          ? "Boiler King • ???"
-          : b.spec.name) +
+        nameplate(b.spec.id, this.save.revealSeen) +
         " · P" +
         b.phase +
-        " · " +
-        (world.player.tier === 3 ? "◆ " : "") +
+        (world.player.tier === 3 || world.player.reserveShield ? " ◆" : "") +
+        (world.player.overdrive
+          ? " GOLD " + Math.ceil(world.player.overdrive / 60)
+          : "") +
         "<br>" +
         "▰".repeat(b.hp) +
         "▱".repeat(b.spec.hp - b.hp) +
@@ -116,13 +163,17 @@ export class GameUI {
       this.last = state;
       this.panel.hidden = state === "PLAYING" || state === "OVERWORLD";
       this.overworld.draw();
-      if (state === "OVERWORLD") this.dialogue.play("opening");
+      if (
+        state === "MAIN_MENU" &&
+        !this.save.seenCutscenes.includes("opening_lockout")
+      )
+        this.dialogue.play("opening_lockout");
       if (state === "LEVEL_COMPLETE" && b) {
         this.panel.hidden = true;
         this.pause.hidden = true;
         const id = b.spec.id;
         this.save.defeat(id);
-        this.dialogue.play(`${id}Win`, () =>
+        this.dialogue.play(outros[id], () =>
           id === "joel" ? credits(game, this.save) : game.overworld(),
         );
         this.touch();

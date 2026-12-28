@@ -171,14 +171,14 @@ body nav {
 body nav button {
   width: min(10vw, 16vh, 76px);
   height: min(10vw, 16vh, 76px);
-  min-width: 36px;
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
 }
 body .story {
   margin-bottom: calc(5vh + var(--safe-bottom));
   width: min(780px, calc(96vw - 2 * var(--safe-x)));
 }
-body:has(.story[open], .credits[open]) :is(nav, #pause, .bossbar) {
+body:has(.story[open], .credits[open]) :is(nav, #pause) {
   visibility: hidden;
 }
 @media (max-height: 510px) and (orientation: landscape) {

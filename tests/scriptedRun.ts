@@ -15,7 +15,14 @@ export function scriptedRun(exit = "standard") {
       g.input.up("Space");
       g.input.down("Space", "jump");
     }
-    if (exit === "secret" && tick === 1573) g.input.down("S", "stomp");
+    if (exit === "secret" && tick === 1531) {
+      g.input.up("D");
+      g.input.down("A", "left");
+      g.input.up("Space");
+      jumps.clear();
+    }
+    if (exit === "secret" && tick > 1531 && g.world.player.position.x <= 201.3)
+      g.input.down("S", "stomp");
     g.frame(1000 / 60);
   }
   return g;

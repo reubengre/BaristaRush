@@ -32,6 +32,8 @@ export class StateMachine {
   }
 }
 export class Game {
+  onStart?: (world: World) => void;
+  onPhaseTwo?: () => void;
   onCue?: (event: Cue) => void;
   uiClick(confirm: boolean) {
     this.onCue?.(confirm ? "confirm" : "click");
@@ -39,6 +41,7 @@ export class Game {
   private recorder?: ReplayRecorder;
   ghosts = new Map<GhostKind, ReplayPlayer>();
   loadGhosts?: (id: string) => Map<GhostKind, ReplayPlayer>;
+  revealed = false;
   overlay = false;
   setOverlay(open: boolean) {
     this.overlay = open;
@@ -84,9 +87,7 @@ export class Game {
   }
   restart(
     selected?: LevelDefinition,
-    keys: readonly Keystone[] = selected
-      ? []
-      : this.world.rules.activeKeystones,
+    keys: readonly Keystone[] = this.world.rules.activeKeystones,
   ) {
     this.machine.transition("LEVEL_LOADING");
     this.input.clear();
@@ -99,6 +100,7 @@ export class Game {
     this.clock = new Clock();
     this.alpha = 0;
     this.machine.transition("PLAYING");
+    this.onStart?.(this.world);
   }
   pause() {
     this.input.clear();
@@ -117,7 +119,10 @@ export class Game {
       const input = this.input.sample();
       this.recorder?.record(input);
       const report = this.onCue && observe(this.world, this.onCue);
+      const b = this.world.boss,
+        hp = b?.hp;
       const result = this.world.step(input);
+      if (b?.spec.id === "joel" && hp === 5 && b.hp === 4) this.onPhaseTwo?.();
       report?.();
       for (const [kind, ghost] of this.ghosts)
         if (!ghost.step()) this.ghosts.delete(kind);

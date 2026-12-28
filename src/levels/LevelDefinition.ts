@@ -3,7 +3,7 @@ export type Point = { x: number; y: number };
 export type Rect = Point & { id: string; w: number; h: number };
 export type Act = 1 | 2 | 3;
 export type Enemy = Rect & {
-  type: "mug";
+  type: "mug" | "boiler" | "crab" | "sentinel";
   patrolMinX: number;
   patrolMaxX: number;
   speed: number;
@@ -13,6 +13,10 @@ export type PowerUp = Rect & {
   kind: "double_espresso" | "whipped_cream_shield";
 };
 export interface LevelDefinition {
+  brass?: Rect[];
+  seals?: Rect[];
+  vents?: Rect[];
+  pads?: (Rect & { kind: "gold" | "dash" })[];
   boss?: import("../entities/Boss").BossSpec;
   theme?: Theme;
   totalBeans?: number;
@@ -21,7 +25,7 @@ export interface LevelDefinition {
   version: number;
   spawn: Point;
   deathY: number;
-  platforms: Rect[];
+  platforms: (Rect & { dropThrough?: boolean; cracked?: boolean })[];
   goal: Rect;
   acts: { act: Act; name: string; x: number }[];
   roofs: Rect[];
@@ -32,5 +36,5 @@ export interface LevelDefinition {
   powerUps: PowerUp[];
   checkpoint?: Rect & { spawn: Point };
   grate?: Rect;
-  secretExit?: Rect;
+  secretExit?: Rect & { legacyStomp?: boolean };
 }

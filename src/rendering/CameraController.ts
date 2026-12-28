@@ -10,7 +10,7 @@ export class CameraController extends OrthographicCamera {
       1,
       Math.min(
         Math.round(innerHeight / 250),
-        Math.floor(innerHeight / 217),
+        Math.floor(innerHeight / 185),
         Math.round(innerWidth / 280),
       ),
     );
@@ -21,7 +21,10 @@ export class CameraController extends OrthographicCamera {
   follow(x: number, y: number, menu: boolean, detailed: boolean) {
     this.position.x = x - this.right * (menu ? 0.73 : 0.34);
     // Keep the cap clear of the HUD even at the apex of a rooftop bounce.
-    const ground = Math.min(126, this.top * (detailed ? 0.16 : 0.29));
+    const ground = Math.min(
+      126,
+      this.top * (detailed ? (this.top < 217 ? 0.22 : 0.16) : 0.29),
+    );
     const headroom = 50 + this.right * 0.12;
     // Hold street level through a normal jump so the landing remains visible.
     const track = detailed && y > 0 ? Math.max(0, y - 2.35 * unit) : y;
@@ -30,4 +33,12 @@ export class CameraController extends OrthographicCamera {
       y + headroom - this.top,
     );
   }
+}
+
+// Extend the visual walls and foundation beyond the fixed collision bounds.
+// The camera centers on x=7. Allow eight extra pixels for impact shake.
+export function arenaSkirts(viewWidth: number) {
+  const width = Math.ceil((viewWidth / 2 + 8) / unit) - 9;
+  if (width <= 0) return [];
+  return [-2 - width, 16].map((x) => ({ x, y: -4, w: width, h: 19 }));
 }
